@@ -42,7 +42,12 @@ export default function AccueilPanel({showQr = true}: {showQr?: boolean}) {
   useEffect(() => {
     let live = true;
     fetchData().then((res) => { if (live) apply(res); }).catch(() => { if (live) setError('Connexion indisponible. Réessayez.'); });
-    return () => { live = false; };
+    // Actualisation automatique des présents (toutes les 30 s et au retour sur l’onglet).
+    const refresh = () => { if (document.visibilityState === 'visible') fetchData().then((res) => { if (live) apply(res); }).catch(() => {}); };
+    const timer = window.setInterval(refresh, 30000);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { live = false; window.clearInterval(timer); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); };
   }, []);
 
   async function post(body: Record<string, unknown>, success: string) {
