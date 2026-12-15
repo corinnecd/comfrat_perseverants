@@ -8,6 +8,7 @@ import {lastBirthday, nextBirthday} from './birthday-utils';
 /** Filtre des anniversaires déjà passés, pour rattraper ceux qu'on aurait manqués. */
 const PAST_RANGES = [
   {key: '7', label: '7 derniers jours', days: 7},
+  {key: '15', label: '15 derniers jours', days: 15},
   {key: '30', label: '30 derniers jours', days: 30},
   {key: '90', label: '3 derniers mois', days: 91},
 ] as const;
