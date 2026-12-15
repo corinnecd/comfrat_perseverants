@@ -18,6 +18,14 @@ export function followedByLabel(value: string | null | undefined, piliers: Pilie
   return piliers instanceof Map ? piliers.get(value) || '' : piliers.find((p) => p.id === value)?.name || '';
 }
 
+/** « Suivi par » d'une fiche (nom déjà calculé par le serveur, sinon d'après la liste des piliers). Vide pour les enfants. */
+export function personFollow(p: {status?: string; followed_by?: string | null; followed_by_name?: string | null}, piliers: Pilier[] | Map<string, string>) {
+  if (p.status === 'Enfant') return '';
+  return p.followed_by_name || followedByLabel(p.followed_by, piliers);
+}
+/** Texte court : « Suivi par X » ou « Pas encore suivi·e ». */
+export const followText = (name: string) => (!name ? '' : name === 'Pas encore suivi·e' ? name : `Suivi par ${name}`);
+
 const OTHER = '__autre';
 
 /**
