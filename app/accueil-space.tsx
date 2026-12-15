@@ -9,7 +9,9 @@ import {birthdayOn} from './birthday-utils';
 import {BIRTH_MONTHS, CHILD_AGE_RANGES} from './person-details';
 import {SundayQrCard} from './sunday-qr';
 
-type Light = Pick<Person, 'id' | 'first' | 'last' | 'status' | 'birthday_day' | 'birthday_month'>;
+type Light = Pick<Person, 'id' | 'first' | 'last' | 'status' | 'birthday_day' | 'birthday_month' | 'followed_by_name'>;
+/** « Suivi par » affiché à côté du nom (pas pour les enfants). */
+const follow = (p: Light) => p.status !== CHILD_STATUS && p.followed_by_name ? <small className="accueil-follow">{p.followed_by_name === 'Pas encore suivi·e' ? '(pas encore suivi·e)' : `(suivi par ${p.followed_by_name})`}</small> : null;
 const normalize = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 const emptyChild = {first: '', last: '', phone: '', birthday_day: '', birthday_month: '', birthday_year: '', age_range: '', consent: false};
 const CURRENT_YEAR = new Date().getUTCFullYear();
@@ -86,7 +88,7 @@ export default function AccueilPanel({showQr = true}: {showQr?: boolean}) {
                 <ul className="accueil-results">
                   {matches.map((p) => (
                     <li key={p.id}>
-                      <span><strong>{p.first} {p.last}</strong>{p.status === CHILD_STATUS && <span className="status-type child"><Baby size={12}/>Enfant</span>}{isBirthday(p) && <span className="birthday-badge"><Cake size={13}/> Anniversaire</span>}</span>
+                      <span><strong>{p.first} {p.last}</strong>{follow(p)}{p.status === CHILD_STATUS && <span className="status-type child"><Baby size={12}/>Enfant</span>}{isBirthday(p) && <span className="birthday-badge"><Cake size={13}/> Anniversaire</span>}</span>
                       <span className="accueil-result-actions">
                         {present.has(p.id)
                           ? <span className="children-present"><Check size={15}/> Présent·e</span>
@@ -131,7 +133,7 @@ export default function AccueilPanel({showQr = true}: {showQr?: boolean}) {
             {presentList.length ? (
               <ul className="accueil-present-list">
                 {(showAll ? presentList : presentList.slice(0, 10)).map((p) => (
-                  <li key={p.id} className={p.status === CHILD_STATUS ? 'child-row' : undefined}><span className="avatar">{p.first[0]}{p.last[0]}</span><strong>{p.first} {p.last}</strong>{p.status === CHILD_STATUS && <span className="status-type child"><Baby size={12}/>Enfant</span>}{isBirthday(p) && <span className="birthday-badge"><Cake size={13}/> Anniversaire</span>}<button type="button" className="text-link remove-presence" disabled={busy} aria-label={`Supprimer l’enregistrement de ${p.first} ${p.last}`} onClick={() => { if (window.confirm(`Supprimer l’enregistrement de présence de ${p.first} ${p.last} pour cette rencontre ?\n\nSa fiche n’est pas supprimée.`)) void post({action: 'unattend', id: p.id}, `Présence de ${p.first} ${p.last} supprimée.`); }}><Trash2 size={14}/> Supprimer l’enregistrement</button></li>
+                  <li key={p.id} className={p.status === CHILD_STATUS ? 'child-row' : undefined}><span className="avatar">{p.first[0]}{p.last[0]}</span><strong>{p.first} {p.last}</strong>{follow(p)}{p.status === CHILD_STATUS && <span className="status-type child"><Baby size={12}/>Enfant</span>}{isBirthday(p) && <span className="birthday-badge"><Cake size={13}/> Anniversaire</span>}<button type="button" className="text-link remove-presence" disabled={busy} aria-label={`Supprimer l’enregistrement de ${p.first} ${p.last}`} onClick={() => { if (window.confirm(`Supprimer l’enregistrement de présence de ${p.first} ${p.last} pour cette rencontre ?\n\nSa fiche n’est pas supprimée.`)) void post({action: 'unattend', id: p.id}, `Présence de ${p.first} ${p.last} supprimée.`); }}><Trash2 size={14}/> Supprimer l’enregistrement</button></li>
                 ))}
               </ul>
             ) : null}
