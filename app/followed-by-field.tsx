@@ -24,7 +24,7 @@ export function personFollow(p: {status?: string; followed_by?: string | null; f
   return p.followed_by_name || followedByLabel(p.followed_by, piliers);
 }
 /** Texte court : « Suivi par X » ou « Pas encore suivi·e ». */
-export const followText = (name: string) => (!name ? '' : name === 'Pas encore suivi·e' ? name : `Suivi par ${name}`);
+export const followText = (name: string) => (!name ? 'Suivi par : non renseigné' : name === 'Pas encore suivi·e' ? name : `Suivi par ${name}`);
 
 const OTHER = '__autre';
 

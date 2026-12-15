@@ -187,3 +187,4 @@ body{background:var(--brand-cream)}.topbar{background:#fffcf7;border-bottom-colo
 .followed-by-field{display:grid;gap:10px}.followed-by-field>label>span{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600;color:#24384c}.followed-by-field select{width:100%;border:1px solid #decdb2;border-radius:8px;background:#fffefa;padding:12px;font-size:16px;color:#24384c;appearance:auto}
 .registration-form select,.complete-profile-form select{width:100%;border:1px solid #decdb2;border-radius:8px;background:#fffefa;padding:12px;font-size:16px;color:#24384c}
 .table-follow{display:block;color:#9a650e!important;font-weight:600}.accueil-follow{font-size:12px;color:#9a650e;font-weight:600;margin-left:6px}
+.follow-missing{color:#8a96a1!important;font-weight:500!important;font-style:italic!important}

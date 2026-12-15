@@ -167,13 +167,13 @@ export default function EventsView({people}: {people: Person[]}) {
 
               {openId === ev.id && (
                 <div className="event-detail">
-                  <PresenceExport day={ev.day} label={ev.name} rows={attendees.map((a) => ({first: a.first, last: a.last, status: a.status, parent: a.parent || '', time: a.time, mode: a.mode, vehicle: a.vehicle, followed: followOf(a.person)}))}/>
+                  <PresenceExport day={ev.day} label={ev.name} rows={attendees.map((a) => ({first: a.first, last: a.last, status: a.status, parent: a.parent || '', time: a.time, mode: a.mode, vehicle: a.vehicle, followed: a.status === 'Enfant' ? '' : followOf(a.person) || 'Non renseigné'}))}/>
                   <label className="search event-search"><Search size={16}/><input placeholder="Ajouter une présence : nom ou prénom…" value={query} onChange={(e) => setQuery(e.target.value)}/></label>
                   {matches.length > 0 && (
                     <ul className="accueil-results">
                       {matches.map((p) => (
                         <li key={p.id}>
-                          <span><strong>{p.first} {p.last}</strong>{followOf(p.id) && <small className="table-follow">{followText(followOf(p.id))}</small>}</span>
+                          <span><strong>{p.first} {p.last}</strong>{p.status !== 'Enfant' && <small className={'table-follow' + (followOf(p.id) ? '' : ' follow-missing')}>{followText(followOf(p.id))}</small>}</span>
                           {attendeeIds.has(p.id)
                             ? <span className="children-present"><Check size={15}/> Présent·e</span>
                             : <button className="primary" disabled={busy} onClick={() => void post({action: 'attend', id: ev.id, person: p.id}, `${p.first} ${p.last} est enregistré·e.`)}><Check size={15}/> Présent·e</button>}
@@ -186,7 +186,7 @@ export default function EventsView({people}: {people: Person[]}) {
                       {attendees.map((a) => (
                         <li key={a.person} className={a.status === 'Enfant' ? 'child-row' : undefined}>
                           <span className="avatar">{a.first[0]}{a.last[0]}</span>
-                          <span><strong>{a.first} {a.last}</strong>{a.parent && <span className="parent-label"> (Parent : {a.parent})</span>}{followOf(a.person) && <small className="table-follow">{followText(followOf(a.person))}</small>}<small>{a.status} · {hourLabel(a.time)} · {a.mode}</small></span>
+                          <span><strong>{a.first} {a.last}</strong>{a.parent && <span className="parent-label"> (Parent : {a.parent})</span>}{a.status !== 'Enfant' && <small className={'table-follow' + (followOf(a.person) ? '' : ' follow-missing')}>{followText(followOf(a.person))}</small>}<small>{a.status} · {hourLabel(a.time)} · {a.mode}</small></span>
                           <button className="arrow-button" title="Retirer cette présence" disabled={busy} onClick={() => { if (window.confirm(`Retirer la présence de ${a.first} ${a.last} ?`)) void post({action: 'unattend', id: ev.id, person: a.person}, 'Présence retirée.'); }}><X size={16}/></button>
                         </li>
                       ))}

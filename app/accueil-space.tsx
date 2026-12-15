@@ -11,7 +11,7 @@ import {SundayQrCard} from './sunday-qr';
 
 type Light = Pick<Person, 'id' | 'first' | 'last' | 'status' | 'birthday_day' | 'birthday_month' | 'followed_by_name'>;
 /** « Suivi par » affiché à côté du nom (pas pour les enfants). */
-const follow = (p: Light) => p.status !== CHILD_STATUS && p.followed_by_name ? <small className="accueil-follow">{p.followed_by_name === 'Pas encore suivi·e' ? '(pas encore suivi·e)' : `(suivi par ${p.followed_by_name})`}</small> : null;
+const follow = (p: Light) => p.status === CHILD_STATUS ? null : <small className={'accueil-follow' + (p.followed_by_name ? '' : ' follow-missing')}>{!p.followed_by_name ? '(suivi par : non renseigné)' : p.followed_by_name === 'Pas encore suivi·e' ? '(pas encore suivi·e)' : `(suivi par ${p.followed_by_name})`}</small>;
 const normalize = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 const emptyChild = {first: '', last: '', phone: '', birthday_day: '', birthday_month: '', birthday_year: '', age_range: '', consent: false};
 const CURRENT_YEAR = new Date().getUTCFullYear();
