@@ -2,10 +2,11 @@
 import {useState} from 'react';
 import VehicleField from './vehicle-field';
 import ServiceField from './service-field';
+import FollowedByField from './followed-by-field';
 import {Check, Pencil} from 'lucide-react';
 import {AGE_RANGES, BIRTH_MONTHS, YOUNG_AGE_RANGES} from './person-details';
 
-type Fields = {first: string; last: string; email: string; phone: string; city: string; department: string; birthday_day: string; birthday_month: string; birthday_year: string; age_range: string; vehicle: string; serves: string; service_department: string};
+type Fields = {first: string; last: string; email: string; phone: string; city: string; department: string; birthday_day: string; birthday_month: string; birthday_year: string; age_range: string; vehicle: string; serves: string; service_department: string; followed_by: string};
 const CURRENT_YEAR = new Date().getUTCFullYear();
 const YOUNG_YEARS = Array.from({length: 22}, (_, i) => CURRENT_YEAR - i);
 
@@ -23,7 +24,7 @@ export default function SelfEdit({token, onSaved}: {token: string; onSaved?: (fi
       const b = (await r.json()) as {person?: Record<string, string | number | null>; error?: string};
       if (!r.ok || !b.person) throw Error(b.error || 'Fiche introuvable.');
       const p = b.person;
-      setValues({first: String(p.first ?? ''), last: String(p.last ?? ''), email: String(p.email ?? ''), phone: String(p.phone ?? ''), city: String(p.city ?? ''), department: String(p.department ?? ''), birthday_day: p.birthday_day ? String(p.birthday_day) : '', birthday_month: p.birthday_month ? String(p.birthday_month) : '', birthday_year: p.birthday_year ? String(p.birthday_year) : '', age_range: p.age_range ? String(p.age_range) : '', vehicle: p.vehicle ? String(p.vehicle) : '', serves: p.serves ? String(p.serves) : '', service_department: p.service_department ? String(p.service_department) : ''});
+      setValues({first: String(p.first ?? ''), last: String(p.last ?? ''), email: String(p.email ?? ''), phone: String(p.phone ?? ''), city: String(p.city ?? ''), department: String(p.department ?? ''), birthday_day: p.birthday_day ? String(p.birthday_day) : '', birthday_month: p.birthday_month ? String(p.birthday_month) : '', birthday_year: p.birthday_year ? String(p.birthday_year) : '', age_range: p.age_range ? String(p.age_range) : '', vehicle: p.vehicle ? String(p.vehicle) : '', serves: p.serves ? String(p.serves) : '', service_department: p.service_department ? String(p.service_department) : '', followed_by: p.followed_by ? String(p.followed_by) : ''});
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
 
@@ -67,6 +68,7 @@ export default function SelfEdit({token, onSaved}: {token: string; onSaved?: (fi
       ); })()}
       <VehicleField value={values.vehicle} onChange={(v) => setValues((x) => (x ? {...x, vehicle: v} : x))}/>
       <ServiceField value={values.serves} department={values.service_department} onChange={(s, d) => setValues((x) => (x ? {...x, serves: s, service_department: d} : x))}/>
+      <FollowedByField value={values.followed_by} onChange={(v) => setValues((x) => (x ? {...x, followed_by: v} : x))}/>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="button-row">
         <button className="primary" disabled={busy}><Check size={16}/> {busy ? 'Enregistrement…' : 'Enregistrer'}</button>

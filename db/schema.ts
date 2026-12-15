@@ -31,6 +31,8 @@ export const SCHEMA: string[] = [
   "ALTER TABLE person_details ADD COLUMN IF NOT EXISTS birthday_year INTEGER",
   "ALTER TABLE person_details ADD COLUMN IF NOT EXISTS serves TEXT",
   "ALTER TABLE person_details ADD COLUMN IF NOT EXISTS service_department TEXT",
+  // « Suivi par » : id du pilier qui suit la personne, ou 'aucun' (pas encore suivi·e).
+  "ALTER TABLE person_details ADD COLUMN IF NOT EXISTS followed_by TEXT",
   // « A été recontacté·e » : date du contact ; la personne sort définitivement de « À recontacter ».
   "ALTER TABLE followups ADD COLUMN IF NOT EXISTS recontacted TEXT",
   // Fiches importées depuis un fichier (Excel / CSV) : date d'import tant que la personne n'a pas complété sa fiche.

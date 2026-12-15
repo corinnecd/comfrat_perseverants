@@ -24,6 +24,22 @@ export function parseService(serves: unknown, department: unknown): {serves: 'ou
   if (dept.length > 200) throw Error('Le nom du département est trop long.');
   return {serves: 'oui', service_department: dept};
 }
+/** « Suivi par » : identifiant du pilier qui suit la personne, 'aucun' (pas encore suivi·e)
+ * ou 'autre:Nom' (pilier pas encore dans la liste, nom saisi à la main). */
+export const NOT_FOLLOWED = 'aucun';
+export const OTHER_PREFIX = 'autre:';
+export function parseFollowedBy(v: unknown): string | null {
+  if (v === undefined || v === null || v === '') return null;
+  if (typeof v !== 'string') throw Error('Choisis le pilier qui te suit dans la liste.');
+  if (v.startsWith(OTHER_PREFIX)) {
+    const name = v.slice(OTHER_PREFIX.length).trim();
+    if (!name) throw Error('Indique le nom de la personne qui te suit.');
+    if (name.length > 100) throw Error('Le nom du pilier est trop long.');
+    return OTHER_PREFIX + name;
+  }
+  if (!/^[\w-]{1,100}$/.test(v)) throw Error('Choisis le pilier qui te suit dans la liste.');
+  return v;
+}
 /** Plage d'années de naissance acceptée. Borne haute : année courante. */
 export const MIN_BIRTH_YEAR = 1900;
 export function parsePersonDetails(body: Record<string, unknown>, opts: {requireYear?: boolean} = {}) {
@@ -50,5 +66,5 @@ export function parsePersonDetails(body: Record<string, unknown>, opts: {require
   if (ageValue && YOUNG_AGE_RANGES.includes(ageValue) && (!birthday_day || !birthday_month || !birthday_year)) {
     throw Error('Pour les moins de 18 ans, indique le jour, le mois et l’année de naissance.');
   }
-  return {birthday_day, birthday_month, birthday_year, age_range: ageValue, vehicle: parseVehicle(body.vehicle), ...parseService(body.serves, body.service_department)};
+  return {birthday_day, birthday_month, birthday_year, age_range: ageValue, vehicle: parseVehicle(body.vehicle), ...parseService(body.serves, body.service_department), followed_by: parseFollowedBy(body.followed_by)};
 }

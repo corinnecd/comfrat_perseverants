@@ -2,6 +2,7 @@
 import {useState} from 'react';
 import VehicleField from './vehicle-field';
 import ServiceField from './service-field';
+import FollowedByField from './followed-by-field';
 import {Check} from 'lucide-react';
 import type {Person} from './data';
 import {ALL_STATUSES, CHILD_STATUS} from './data';
@@ -21,6 +22,7 @@ export default function PersonEditForm({person, onSaved, onCancel}: {person: Per
     vehicle: person.vehicle || '',
     serves: person.serves || '',
     service_department: person.service_department || '',
+    followed_by: person.followed_by || '',
   });
   const isChild = values.status === CHILD_STATUS;
   const needsYear = isChild || YOUNG_AGE_RANGES.includes(values.age_range);
@@ -47,6 +49,7 @@ export default function PersonEditForm({person, onSaved, onCancel}: {person: Per
         vehicle: values.vehicle || null,
         serves: values.serves || null,
         service_department: values.serves === 'oui' ? values.service_department.trim() : null,
+        followed_by: values.followed_by || null,
       });
     } catch (err) {
       setError((err as Error).message);
@@ -87,6 +90,7 @@ export default function PersonEditForm({person, onSaved, onCancel}: {person: Per
       </label>
       {!isChild && <VehicleField value={values.vehicle} onChange={(v) => setValues((x) => ({...x, vehicle: v}))}/>}
       {!isChild && <ServiceField value={values.serves} department={values.service_department} onChange={(s, d) => setValues((x) => ({...x, serves: s, service_department: d}))}/>}
+      {!isChild && <FollowedByField value={values.followed_by} onChange={(v) => setValues((x) => ({...x, followed_by: v}))}/>}
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="button-row">
         <button className="primary" disabled={busy}><Check size={17}/> {busy ? 'Enregistrement…' : 'Enregistrer les modifications'}</button>

@@ -6,6 +6,7 @@ import {PERSON_STATUSES} from './data';
 import BirthdayFields from './birthday-fields';
 import VehicleField from './vehicle-field';
 import ServiceField from './service-field';
+import FollowedByField from './followed-by-field';
 
 /**
  * « Déjà inscrit·e : je valide ma présence » — sans scanner ni QR :
@@ -78,6 +79,7 @@ export default function AlreadyRegistered({onFound, scanner, onNewRegistration}:
       {status === 'Invité' && <label>Qui vous a invité·e ?<input name="inviter" required maxLength={200} placeholder="Prénom et nom, ou « Venue spontanée »"/></label>}
       <VehicleField required/>
       <ServiceField required/>
+      <FollowedByField required/>
       {error && <p className="form-error" role="alert">{error}</p>}
       <button className="primary confirm-button" disabled={busy}><Check size={18}/> {busy ? 'Enregistrement…' : 'JE VALIDE MA PRÉSENCE'}</button>
     </form>

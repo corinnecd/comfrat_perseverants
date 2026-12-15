@@ -10,6 +10,7 @@ export async function ensurePersonDetails() {
     .then(() => db().prepare('ALTER TABLE person_details ADD COLUMN IF NOT EXISTS birthday_year INTEGER').run())
     .then(() => db().prepare('ALTER TABLE person_details ADD COLUMN IF NOT EXISTS serves TEXT').run())
     .then(() => db().prepare('ALTER TABLE person_details ADD COLUMN IF NOT EXISTS service_department TEXT').run())
+    .then(() => db().prepare('ALTER TABLE person_details ADD COLUMN IF NOT EXISTS followed_by TEXT').run())
     .then(() => {}).catch(error => { ready = null; throw error; });
   await ready;
 }

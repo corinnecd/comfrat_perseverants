@@ -27,6 +27,7 @@ export async function POST(req: Request) {
     }
     let details;
     try { details = parsePersonDetails(b); } catch (error) { return json({error: (error as Error).message}, 400); }
+    if (!details.followed_by) return json({error: 'Indiquez par qui vous êtes suivi·e (ou « Pas encore suivi·e »).'}, 400);
     const d = db();
     const p = await d.prepare('SELECT id,token FROM people WHERE token=? AND to_complete IS NOT NULL').bind(b.token).first<{id: string; token: string}>();
     if (!p) return json({error: 'Cette fiche est déjà complète ou introuvable.'}, 404);
@@ -36,8 +37,8 @@ export async function POST(req: Request) {
       await d.batch([
         d.prepare('UPDATE people SET first=?,last=?,email=?,phone=?,city=?,department=?,status=?,inviter=?,created=?,to_complete=NULL WHERE id=?')
           .bind((b.first as string).trim(), (b.last as string).trim(), (b.email as string).trim().toLowerCase(), (b.phone as string).trim(), (b.city as string).trim(), (b.department as string).trim(), status, status === 'Invité' ? (b.inviter as string).trim() : '', now, p.id),
-        d.prepare('INSERT INTO person_details(person,birthday_day,birthday_month,birthday_year,age_range,vehicle,serves,service_department) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(person) DO UPDATE SET birthday_day=excluded.birthday_day,birthday_month=excluded.birthday_month,birthday_year=excluded.birthday_year,age_range=excluded.age_range,vehicle=excluded.vehicle,serves=excluded.serves,service_department=excluded.service_department')
-          .bind(p.id, details.birthday_day, details.birthday_month, details.birthday_year, details.age_range, details.vehicle, details.serves, details.service_department),
+        d.prepare('INSERT INTO person_details(person,birthday_day,birthday_month,birthday_year,age_range,vehicle,serves,service_department,followed_by) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(person) DO UPDATE SET birthday_day=excluded.birthday_day,birthday_month=excluded.birthday_month,birthday_year=excluded.birthday_year,age_range=excluded.age_range,vehicle=excluded.vehicle,serves=excluded.serves,service_department=excluded.service_department,followed_by=excluded.followed_by')
+          .bind(p.id, details.birthday_day, details.birthday_month, details.birthday_year, details.age_range, details.vehicle, details.serves, details.service_department, details.followed_by),
       ]);
     } catch (e) {
       if (isUniqueViolation(e)) return json({error: 'Une autre fiche porte déjà ce prénom, ce nom et cet e-mail. Demandez de l’aide à l’accueil.'}, 409);

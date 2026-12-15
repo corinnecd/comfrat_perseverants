@@ -6,6 +6,7 @@ import {PERSON_STATUSES} from '../data';
 import BirthdayFields from '../birthday-fields';
 import VehicleField from '../vehicle-field';
 import ServiceField from '../service-field';
+import FollowedByField from '../followed-by-field';
 import VehicleQuickAsk from '../vehicle-quick-ask';
 import Scanner from '../scanner';
 import AlreadyRegistered from '../already-registered';
@@ -175,6 +176,7 @@ export default function EventCheckin() {
             {status === 'Invité' && <label>Qui vous a invité·e ?<input name="inviter" required maxLength={200} placeholder="Prénom et nom, ou « Venue spontanée »"/></label>}
             <VehicleField required/>
             <ServiceField required/>
+            <FollowedByField required/>
             <p className="privacy-note"><ShieldCheck size={18}/> Ces informations servent à vous proposer des activités qui vous correspondent le mieux. Vous pouvez demander leur correction ou suppression à votre responsable.</p>
             <button className="primary" disabled={busy}>{busy ? 'Enregistrement…' : 'M’inscrire et confirmer ma présence'}<ArrowRight size={17}/></button>
             <button type="button" className="text-link" onClick={() => setStep('link')}>Retour</button>
