@@ -1,20 +1,16 @@
 'use client';
-import {useEffect, useState} from 'react';
+import {useState} from 'react';
 import {UserRoundCheck} from 'lucide-react';
 import {NOT_FOLLOWED, OTHER_PREFIX} from './person-details';
+import {PASTEURS, PILIERS, REF_PREFIX} from './referents';
 
 export type Pilier = {id: string; name: string};
-let cache: Promise<Pilier[]> | null = null;
-/** Liste des piliers (chargée une fois par page). */
-export function loadPiliers(): Promise<Pilier[]> {
-  cache ??= fetch('/api/piliers').then((r) => r.json()).then((b: {piliers?: Pilier[]}) => b.piliers || []).catch(() => { cache = null; return []; });
-  return cache;
-}
 /** Texte affiché pour « Suivi par » : nom du pilier, nom saisi (« Autre »), « Pas encore suivi·e » ou ''. */
 export function followedByLabel(value: string | null | undefined, piliers: Pilier[] | Map<string, string>) {
   if (!value) return '';
   if (value === NOT_FOLLOWED) return 'Pas encore suivi·e';
   if (value.startsWith(OTHER_PREFIX)) return value.slice(OTHER_PREFIX.length);
+  if (value.startsWith(REF_PREFIX)) return value.slice(REF_PREFIX.length);
   return piliers instanceof Map ? piliers.get(value) || '' : piliers.find((p) => p.id === value)?.name || '';
 }
 
@@ -29,26 +25,26 @@ export const followText = (name: string) => (!name ? 'Suivi par : non renseigné
 const OTHER = '__autre';
 
 /**
- * Rubrique « Suivi par » : le pilier qui suit la personne, choisi dans la liste des piliers,
+ * Rubrique « Suivi par » : le référent (pasteur ou pilier) choisi dans la liste fixe de referents.ts,
  * « Autre » (nom saisi à la main si le pilier n'est pas encore dans la liste) ou « Pas encore suivi·e ».
  * Sans `onChange` : champ de formulaire classique (valeur envoyée dans name="followed_by").
  */
 export default function FollowedByField({required = false, value, onChange}: {required?: boolean; value?: string; onChange?: (v: string) => void}) {
-  const [piliers, setPiliers] = useState<Pilier[]>([]);
   const [local, setLocal] = useState('');
-  useEffect(() => { void loadPiliers().then(setPiliers); }, []);
   const current = onChange ? value || '' : local;
   const set = (v: string) => (onChange ? onChange(v) : setLocal(v));
   const isOther = current.startsWith(OTHER_PREFIX);
   const selectValue = isOther ? OTHER : current;
-  const unknownId = !!current && !isOther && current !== NOT_FOLLOWED && piliers.length > 0 && !piliers.some((p) => p.id === current);
+  // Ancienne valeur qui ne fait plus partie de la liste (pilier retiré) : on la garde visible.
+  const legacy = !!current && !isOther && current !== NOT_FOLLOWED && ![...PASTEURS, ...PILIERS].some((n) => REF_PREFIX + n === current);
   return (
     <div className="followed-by-field">
       <label><span><UserRoundCheck size={16}/> Suivi par{!required && <small> (facultatif)</small>}</span>
         <select required={required} value={selectValue} onChange={(e) => set(e.target.value === OTHER ? OTHER_PREFIX : e.target.value)}>
           <option value="">Choisir le pilier qui me suit…</option>
-          {piliers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          {unknownId && <option value={current}>(pilier qui n’est plus dans la liste)</option>}
+          <optgroup label="Pasteurs">{PASTEURS.map((n) => <option key={n} value={REF_PREFIX + n}>{n}</option>)}</optgroup>
+          <optgroup label="Piliers">{PILIERS.map((n) => <option key={n} value={REF_PREFIX + n}>{n}</option>)}</optgroup>
+          {legacy && <option value={current}>(référent enregistré précédemment)</option>}
           <option value={OTHER}>Autre (pilier pas dans la liste)</option>
           <option value={NOT_FOLLOWED}>Pas encore suivi·e</option>
         </select>

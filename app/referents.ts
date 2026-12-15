@@ -1,0 +1,12 @@
+/**
+ * Référents pour la rubrique « Suivi par » : les 2 pasteurs puis les piliers (liste fournie par Corinne, décembre 2026).
+ * Pour ajouter ou retirer un nom, modifier simplement cette liste.
+ */
+export const PASTEURS = ['Pasteur Dina', 'Pasteur Jocelyne'];
+export const PILIERS = [
+  'Célestine', 'Dan', 'Joël', 'Francine', 'Felice', 'Gladys', 'Katy', 'Jordaline', 'Kassoum', 'Ursule', 'Lorraine', 'Ronine', 'Vanessa', 'Niqua',
+  'Bénédicte', 'Mélissa', 'Mila', 'Noranie', 'Mercia', 'Rachel', 'Stéphanie', 'Sylvie M', 'Isabelle', 'Yderne', 'Sylvie R', 'Belvina', 'Yves Marie',
+].sort((a, b) => a.localeCompare(b, 'fr'));
+export const REFERENTS = [...PASTEURS, ...PILIERS];
+/** Valeur enregistrée pour un référent de la liste : « ref:Nom ». */
+export const REF_PREFIX = 'ref:';

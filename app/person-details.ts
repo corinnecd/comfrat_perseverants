@@ -1,3 +1,4 @@
+import {REFERENTS, REF_PREFIX} from './referents';
 export const AGE_RANGES = ['14 ans ou moins', '15 à 18 ans', '19 à 25 ans', '26 à 40 ans', '41 à 55 ans', 'Plus de 55 ans'] as const;
 /** Tranches d'âge des enfants (moins de 16 ans). */
 export const CHILD_AGE_RANGES = ['Moins de 3 ans', '3 à 5 ans', '6 à 10 ans', '11 à 15 ans'] as const;
@@ -31,6 +32,10 @@ export const OTHER_PREFIX = 'autre:';
 export function parseFollowedBy(v: unknown): string | null {
   if (v === undefined || v === null || v === '') return null;
   if (typeof v !== 'string') throw Error('Choisis le pilier qui te suit dans la liste.');
+  if (v.startsWith(REF_PREFIX)) {
+    if (!REFERENTS.includes(v.slice(REF_PREFIX.length))) throw Error('Choisis le pilier qui te suit dans la liste.');
+    return v;
+  }
   if (v.startsWith(OTHER_PREFIX)) {
     const name = v.slice(OTHER_PREFIX.length).trim();
     if (!name) throw Error('Indique le nom de la personne qui te suit.');
