@@ -1,6 +1,6 @@
 'use client';
 import {useEffect, useState} from 'react';
-import {Baby, Cake, Check, MessageSquareWarning, Search, Send, UserPlus, Users, Trash2} from 'lucide-react';
+import {Baby, Cake, Check, MessageSquareWarning, Search, Send, UserPlus, Users, Trash2, X} from 'lucide-react';
 import {CHILD_STATUS} from './data';
 import {dateLabel} from './dates';
 import type {Person} from './data';
@@ -81,7 +81,7 @@ export default function AccueilPanel({showQr = true}: {showQr?: boolean}) {
           <section className="card accueil-search-card">
             <div className="card-heading"><div><h2>Enregistrer une présence</h2><p>Rencontre du {day ? dateLabel(day, {weekday: 'long', day: 'numeric', month: 'long'}) : '…'}</p></div></div>
             <div className="accueil-search-body">
-              <label className="search"><Search size={16}/><input placeholder="Nom ou prénom…" value={query} onChange={(e) => { setQuery(e.target.value); setChildFor(null); setFixFor(null); }} aria-label="Rechercher une personne"/></label>
+              <label className="search"><Search size={16}/><input placeholder="Nom ou prénom…" value={query} onChange={(e) => { setQuery(e.target.value); setChildFor(null); setFixFor(null); }} aria-label="Rechercher une personne"/>{query && <button type="button" className="search-clear" aria-label="Effacer la recherche" onClick={() => { setQuery(''); setChildFor(null); setFixFor(null); }}><X size={15}/></button>}</label>
               {message && <p className="children-notice" role="status"><Check size={16}/> {message}</p>}
               {error && <p className="form-error" role="alert">{error}</p>}
               {matches.length > 0 && (

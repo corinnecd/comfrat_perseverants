@@ -168,7 +168,7 @@ export default function EventsView({people}: {people: Person[]}) {
               {openId === ev.id && (
                 <div className="event-detail">
                   <PresenceExport day={ev.day} label={ev.name} rows={attendees.map((a) => ({first: a.first, last: a.last, status: a.status, parent: a.parent || '', time: a.time, mode: a.mode, vehicle: a.vehicle, followed: a.status === 'Enfant' ? '' : followOf(a.person) || 'Non renseigné'}))}/>
-                  <label className="search event-search"><Search size={16}/><input placeholder="Ajouter une présence : nom ou prénom…" value={query} onChange={(e) => setQuery(e.target.value)}/></label>
+                  <label className="search event-search"><Search size={16}/><input placeholder="Ajouter une présence : nom ou prénom…" value={query} onChange={(e) => setQuery(e.target.value)}/>{query && <button type="button" className="search-clear" aria-label="Effacer la recherche" onClick={() => setQuery('')}><X size={15}/></button>}</label>
                   {matches.length > 0 && (
                     <ul className="accueil-results">
                       {matches.map((p) => (

@@ -188,3 +188,4 @@ body{background:var(--brand-cream)}.topbar{background:#fffcf7;border-bottom-colo
 .registration-form select,.complete-profile-form select{width:100%;border:1px solid #decdb2;border-radius:8px;background:#fffefa;padding:12px;font-size:16px;color:#24384c}
 .table-follow{display:block;color:#9a650e!important;font-weight:600}.accueil-follow{font-size:12px;color:#9a650e;font-weight:600;margin-left:6px}
 .follow-missing{color:#8a96a1!important;font-weight:500!important;font-style:italic!important}
+.search-clear{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:#efe4d0;color:#6b5a3a;cursor:pointer}.search-clear:hover{background:#e3d2b3;color:#001b35}
