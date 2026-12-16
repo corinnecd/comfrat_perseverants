@@ -5,6 +5,7 @@ import type {Person} from './data';
 import {dateLabel} from './dates';
 import {lastBirthday, nextBirthday} from './birthday-utils';
 import {followedByLabel} from './followed-by-field';
+import BirthdayShare, {type ShareItem} from './birthday-share';
 
 /** Filtre des anniversaires déjà passés, pour rattraper ceux qu'on aurait manqués. */
 const PAST_RANGES = [
@@ -57,8 +58,19 @@ export default function BirthdaysPage({people, today}: {people: Person[]; today:
     return n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : `Dans ${n} jours`;
   };
 
+  const followPlain = (p: Person) => { if (p.status === 'Enfant') return ''; const n = followedByLabel(p.followed_by, piliers) || p.followed_by_name; return !n ? '' : n === 'Pas encore suivi·e' ? 'Pas encore suivi·e' : `Suivi par ${n}`; };
+  const fullName = (p: Person) => `${p.first} ${p.last.toUpperCase()}`;
+  const shareCelebrants: ShareItem[] = celebrants.map((p) => ({name: fullName(p), when: dateLabel(sunday, {day: 'numeric', month: 'long'}), detail: '', follow: followPlain(p)}));
+  const shareUpcoming: ShareItem[] = upcoming.map(({p, date}) => ({name: fullName(p), when: inDays(date), detail: dateLabel(date, {weekday: 'long', day: 'numeric', month: 'long'}), follow: followPlain(p)}));
+  const sharePast: ShareItem[] = withBirthday
+    .map((p) => ({p, date: lastBirthday(p.birthday_day!, p.birthday_month!, today)}))
+    .filter(({date}) => (toDate(today).getTime() - toDate(date).getTime()) / DAY <= 7)
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map(({p, date}) => ({name: fullName(p), when: daysAgo(date), detail: dateLabel(date, {weekday: 'long', day: 'numeric', month: 'long'}), follow: followPlain(p)}));
+
   return (
-    <div className="birthdays">
+    <div className="birthdays" id="birthdays-capture">
+      <BirthdayShare targetId="birthdays-capture" kicker={kicker} title={celebrants.length ? 'Joyeux anniversaire !' : 'Pas d’anniversaire ce dimanche'} celebrants={shareCelebrants} upcoming={shareUpcoming} past={sharePast}/>
       <section className="birthday-hero" aria-labelledby="birthday-hero-title">
         <div className="birthday-confetti" aria-hidden="true">{Array.from({length: 18}, (_, i) => <i key={i}/>)}</div>
         <div className="birthday-hero-copy">
