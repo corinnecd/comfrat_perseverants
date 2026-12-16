@@ -1,6 +1,6 @@
 'use client';
 import {useMemo, useState} from 'react';
-import {Award, ChevronLeft, ChevronRight, Download, Landmark, TrendingUp, UserX, Users} from 'lucide-react';
+import {Award, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, Landmark, TrendingUp, UserX, Users} from 'lucide-react';
 import {dateLabel, type Attendance, type Person} from './data';
 import {downloadCsv} from './print-window';
 
@@ -40,6 +40,7 @@ export default function PiliersStats({people, attendance, meetingDay}: {people: 
   const [kind, setKind] = useState<PeriodKind>('mois');
   const [offset, setOffset] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
+  const [expanded, setExpanded] = useState(false);
 
   const piliers = useMemo(() => people.filter((p) => p.status === 'Pilier').sort((a, b) => a.first.localeCompare(b.first, 'fr')), [people]);
   const pilierIds = useMemo(() => new Set(piliers.map((p) => p.id)), [piliers]);
@@ -150,7 +151,7 @@ export default function PiliersStats({people, attendance, meetingDay}: {people: 
               <table className="piliers-table">
                 <thead><tr><th>#</th><th>Pilier</th><th>Présences</th><th>Taux</th><th>Dernière présence</th><th>{recentDays.length > 1 ? `${recentDays.length} dernières rencontres` : 'Dernière rencontre'}</th></tr></thead>
                 <tbody>
-                  {rows.map((r, i) => (
+                  {(expanded ? rows : rows.slice(0, 5)).map((r, i) => (
                     <tr key={r.p.id}>
                       <td className="rank">{i < 3 && r.count > 0 ? <Award size={15} className={'medal m' + i}/> : i + 1}</td>
                       <td><strong>{r.p.first} {r.p.last}</strong>{r.missed >= 2 && <small className="relaunch">Absent·e depuis {r.missed} rencontres</small>}</td>
@@ -162,6 +163,9 @@ export default function PiliersStats({people, attendance, meetingDay}: {people: 
                   ))}
                 </tbody>
               </table>
+              {rows.length > 5 && <button type="button" className="text-link piliers-more" onClick={() => setExpanded((x) => !x)}>
+                {expanded ? <><ChevronUp size={15}/> Voir moins</> : <><ChevronDown size={15}/> Voir plus ({rows.length - 5} autre{rows.length - 5 > 1 ? 's' : ''} pilier{rows.length - 5 > 1 ? 's' : ''})</>}
+              </button>}
             </div>
           </>}
       </div>
