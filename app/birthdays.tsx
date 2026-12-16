@@ -29,7 +29,7 @@ const initials = (p: Person) => (p.first[0] || '') + (p.last[0] || '');
 export default function BirthdaysPage({people, today}: {people: Person[]; today: string}) {
   // « Suivi par » : nom du pilier affiché à côté de chaque anniversaire.
   const piliers = new Map(people.filter((p) => p.status === 'Pilier').map((p) => [p.id, `${p.first} ${p.last}`]));
-  const suivi = (p: Person) => { if (p.status === 'Enfant') return null; const n = p.followed_by_name || followedByLabel(p.followed_by, piliers); return <em className={'birthday-follow' + (n ? '' : ' follow-missing')}>{!n ? '(suivi par : non renseigné)' : n === 'Pas encore suivi·e' ? '(pas encore suivi·e)' : `(suivi par ${n})`}</em>; };
+  const suivi = (p: Person) => { if (p.status === 'Enfant') return null; const n = followedByLabel(p.followed_by, piliers) || p.followed_by_name; return <em className={'birthday-follow' + (n ? '' : ' follow-missing')}>{!n ? '(suivi par : non renseigné)' : n === 'Pas encore suivi·e' ? '(pas encore suivi·e)' : `(suivi par ${n})`}</em>; };
   const sunday = featuredSunday(today);
   const weekday = toDate(today).getUTCDay();
   const withBirthday = people.filter((p) => p.birthday_day && p.birthday_month);
