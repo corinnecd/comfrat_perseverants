@@ -43,6 +43,7 @@ export default function PiliersStats({people, attendance, meetingDay}: {people: 
 
   const piliers = useMemo(() => people.filter((p) => p.status === 'Pilier').sort((a, b) => a.first.localeCompare(b.first, 'fr')), [people]);
   const pilierIds = useMemo(() => new Set(piliers.map((p) => p.id)), [piliers]);
+  // (Les pastilles montrent jusqu’aux 8 dernières rencontres ; il y en a moins tant que l’historique est court.)
   // Rencontres = jours où au moins une présence a été enregistrée (Com’Frat), jusqu’à la rencontre en cours.
   const allDays = useMemo(() => [...new Set(attendance.map((a) => a.day))].filter((d) => d <= meetingDay).sort(), [attendance, meetingDay]);
   const presentBy = useMemo(() => {
@@ -147,7 +148,7 @@ export default function PiliersStats({people, attendance, meetingDay}: {people: 
 
             <div className="piliers-table-wrap">
               <table className="piliers-table">
-                <thead><tr><th>#</th><th>Pilier</th><th>Présences</th><th>Taux</th><th>Dernière présence</th><th>8 dernières rencontres</th></tr></thead>
+                <thead><tr><th>#</th><th>Pilier</th><th>Présences</th><th>Taux</th><th>Dernière présence</th><th>{recentDays.length > 1 ? `${recentDays.length} dernières rencontres` : 'Dernière rencontre'}</th></tr></thead>
                 <tbody>
                   {rows.map((r, i) => (
                     <tr key={r.p.id}>
