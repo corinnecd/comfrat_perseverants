@@ -213,3 +213,4 @@ body{background:var(--brand-cream)}.topbar{background:#fffcf7;border-bottom-colo
 .event-kind{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#e8f6ee;color:#1d6b3a;font-size:11.5px;font-weight:700;vertical-align:middle}
 .conseil-check{display:flex!important;align-items:center;gap:8px;font-weight:600;color:#24384c}.conseil-check input{width:18px;height:18px;accent-color:#001b35}.conseil-check small{font-weight:500;color:#6b7785}
 .event-form .event-kind-field{grid-column:1/-1}.event-form select{min-height:40px;padding:8px 10px;border:1px solid #e3d9c7;border-radius:8px;background:#fff;font-size:14px;color:#24384c;max-width:360px}.event-form .event-kind-note{grid-column:1/-1;margin:0;font-size:13px;color:#5d6b78;background:#eef7f1;border-radius:8px;padding:10px 12px}
+.piliers-card>.card-heading{margin-bottom:18px;row-gap:14px}
