@@ -1,6 +1,6 @@
 'use client';
 import {useEffect, useState} from 'react';
-import {ArrowLeft, Clock, QrCode} from 'lucide-react';
+import {ArrowLeft, Clock, Pencil, QrCode} from 'lucide-react';
 
 /**
  * Raccourci partageable (par SMS, WhatsApp, e-mail…) pour celles et ceux qui n'arrivent pas
@@ -64,6 +64,7 @@ export default function RejoindrePage() {
           <h1>Le scan n’est pas encore ouvert</h1>
           <p>{openingLabel ? `Il ouvrira ${openingLabel}.` : error}</p>
           <p>Vous pouvez revenir ici dès l’ouverture — ce lien vous emmènera directement au parcours d’enregistrement.</p>
+          <a className="primary" href="/mes-informations"><Pencil size={17}/> Modifier mes informations</a>
           <a className="secondary" href="/accueil"><QrCode size={17}/> Retour à l’accueil</a>
         </div>
       </section>

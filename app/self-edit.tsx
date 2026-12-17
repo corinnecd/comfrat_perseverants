@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import {useEffect, useState} from 'react';
 import VehicleField from './vehicle-field';
 import ServiceField from './service-field';
 import FollowedByField from './followed-by-field';
@@ -11,7 +11,7 @@ const CURRENT_YEAR = new Date().getUTCFullYear();
 const YOUNG_YEARS = Array.from({length: 22}, (_, i) => CURRENT_YEAR - i);
 
 /** « Modifier mes informations » : la personne corrige elle-même sa fiche, sur son propre appareil. */
-export default function SelfEdit({token, onSaved}: {token: string; onSaved?: (first: string) => void}) {
+export default function SelfEdit({token, onSaved, autoOpen = false}: {token: string; onSaved?: (first: string) => void; autoOpen?: boolean}) {
   const [values, setValues] = useState<Fields | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -27,6 +27,10 @@ export default function SelfEdit({token, onSaved}: {token: string; onSaved?: (fi
       setValues({first: String(p.first ?? ''), last: String(p.last ?? ''), email: String(p.email ?? ''), phone: String(p.phone ?? ''), city: String(p.city ?? ''), department: String(p.department ?? ''), birthday_day: p.birthday_day ? String(p.birthday_day) : '', birthday_month: p.birthday_month ? String(p.birthday_month) : '', birthday_year: p.birthday_year ? String(p.birthday_year) : '', age_range: p.age_range ? String(p.age_range) : '', vehicle: p.vehicle ? String(p.vehicle) : '', serves: p.serves ? String(p.serves) : '', service_department: p.service_department ? String(p.service_department) : '', followed_by: p.followed_by ? String(p.followed_by) : ''});
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
+
+  // Page « Mes informations » : le formulaire s'ouvre directement.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (autoOpen) void open(); }, [autoOpen]);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();

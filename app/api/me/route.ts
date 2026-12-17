@@ -55,7 +55,7 @@ export async function POST(req: Request) {
     const d = db();
     try {
       await d.batch([
-        d.prepare('UPDATE people SET first=?,last=?,email=?,phone=?,city=?,department=? WHERE id=?').bind((b.first as string).trim(), (b.last as string).trim(), (b.email as string).trim().toLowerCase(), (b.phone as string).trim(), (b.city as string).trim(), (b.department as string).trim(), person.id),
+        d.prepare('UPDATE people SET first=?,last=?,email=?,phone=?,city=?,department=?,to_complete=NULL WHERE id=?').bind((b.first as string).trim(), (b.last as string).trim(), (b.email as string).trim().toLowerCase(), (b.phone as string).trim(), (b.city as string).trim(), (b.department as string).trim(), person.id),
         d.prepare('INSERT INTO person_details(person,birthday_day,birthday_month,birthday_year,age_range,vehicle,serves,service_department,followed_by) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(person) DO UPDATE SET birthday_day=excluded.birthday_day,birthday_month=excluded.birthday_month,birthday_year=excluded.birthday_year,age_range=excluded.age_range,vehicle=excluded.vehicle,serves=excluded.serves,service_department=excluded.service_department,followed_by=excluded.followed_by').bind(person.id, details.birthday_day, details.birthday_month, details.birthday_year, details.age_range, details.vehicle, details.serves, details.service_department, details.followed_by),
       ]);
     } catch (e) {
