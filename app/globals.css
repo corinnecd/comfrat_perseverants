@@ -331,3 +331,9 @@ body{background:var(--brand-cream)}.topbar{background:#fffcf7;border-bottom-colo
 .my-points-cheer{margin:10px 0 0!important;font-size:13px!important;color:#1d6b3a!important;font-weight:600}
 .assiduity-legend{margin:14px 0 0;text-align:center;font-size:12px;color:#5b6b7a;line-height:1.7}.assiduity-legend small{display:block;color:#8793a0}
 @media(max-width:767px){.assiduity-export .feedback-export-actions>:last-child{grid-column:auto}.assiduity-export .feedback-export-actions>*{white-space:nowrap;padding-left:6px;padding-right:6px}}
+.tie{display:inline-block;font-style:normal;font-size:11px;font-weight:700;color:#5c4210;background:#fdf1dc;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle;white-space:nowrap}
+.podium-step .tie{margin:0}
+.podium-since,.assiduity-since{font-size:11.5px;color:#7a6a50}
+.assiduity-since{display:block;margin-top:1px}
+.assiduity-row{grid-template-columns:34px minmax(0,1.4fr) minmax(60px,1fr) 64px 96px}
+@media(max-width:767px){.assiduity-row{grid-template-columns:30px minmax(0,1fr) 58px}.assiduity-trend .trend{font-size:10.5px}}

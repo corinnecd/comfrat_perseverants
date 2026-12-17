@@ -53,7 +53,7 @@ export default function AssiduityView({people, attendance, today}: {people: Pers
   const p = period(kind, season, index);
   const prev = previousPeriod(kind, season, index);
   const rows = ranking({people: ranked, presences, occurrences, start: p.start, end: p.end, activity, group});
-  const prevRank = new Map(ranking({people: ranked, presences, occurrences, start: prev.start, end: prev.end, activity, group}).filter((r) => r.points > 0).map((r, i) => [r.id, i]));
+  const prevRank = new Map(ranking({people: ranked, presences, occurrences, start: prev.start, end: prev.end, activity, group}).filter((r) => r.points > 0).map((r) => [r.id, r.rank]));
   const byId = new Map(people.map((x) => [x.id, x]));
   const scored = rows.filter((r) => r.points > 0);
   const possible = rows[0]?.possible ?? 0;
@@ -69,33 +69,34 @@ export default function AssiduityView({people, attendance, today}: {people: Pers
   const name = (r: RankRow) => { const x = byId.get(r.id); return x ? `${x.first} ${x.last}` : ''; };
   const initials = (r: RankRow) => { const x = byId.get(r.id); return x ? (x.first[0] || '') + (x.last[0] || '') : ''; };
   const pts = (n: number) => `${n} pt${n > 1 ? 's' : ''}`;
-  function trend(r: RankRow, i: number) {
+  function trend(r: RankRow) {
     const before = prevRank.get(r.id);
-    if (before === undefined) return <span className="trend new" title="Nouveau dans le classement">nouveau</span>;
-    const d = before - i;
-    if (d > 0) return <span className="trend up" title={`+${d} place${d > 1 ? 's' : ''}`}>▲ {d}</span>;
-    if (d < 0) return <span className="trend down" title={`${d} place${d < -1 ? 's' : ''}`}>▼ {-d}</span>;
-    return <span className="trend same" title="Même place">=</span>;
+    if (before === undefined) return <span className="trend new" title="Absent·e du classement de la période précédente">nouveau</span>;
+    const d = before - r.rank;
+    if (d > 0) return <span className="trend up" title="Places gagnées par rapport à la période précédente">▲ {d} place{d > 1 ? 's' : ''}</span>;
+    if (d < 0) return <span className="trend down" title="Places perdues par rapport à la période précédente">▼ {-d} place{d < -1 ? 's' : ''}</span>;
+    return <span className="trend same" title="Même place que la période précédente">= même place</span>;
   }
+  const since = (r: RankRow) => `${r.total} présence${r.total > 1 ? 's' : ''} depuis le début`;
   const flash = (m: string) => { setNote(m); setTimeout(() => setNote(''), 5000); };
   const top10 = scored.slice(0, 10);
   const text = [`🏆 *${title}*`, `_${subtitle} · ${possible} rencontre${possible > 1 ? 's' : ''}_`, '',
-    ...(top10.length ? top10.map((r, i) => `${MEDALS[i] || `${i + 1}.`} *${name(r)}* — ${pts(r.points)}`) : ['_Aucune présence sur cette période_']),
+    ...(top10.length ? top10.map((r) => `${MEDALS[r.rank - 1] || `${r.rank}.`} *${name(r)}* — ${pts(r.points)}${r.tied ? ' (ex æquo)' : ''} · ${r.total} depuis le début`) : ['_Aucune présence sur cette période_']),
     '', 'Merci pour votre fidélité, continuez ! 💛'].join('\n');
-  const tableRows = rows.map((r, i) => [r.points ? i + 1 : '—', name(r), r.points, possible, r.by.dimanche, r.by.lundi, r.by.samedi, (badgeMap.get(r.id) || []).map((b) => b.label).join(', ')]);
+  const tableRows = rows.map((r) => [r.points ? r.rank + (r.tied ? ' ex æquo' : '') : '—', name(r), r.points, possible, r.total, r.by.dimanche, r.by.lundi, r.by.samedi, (badgeMap.get(r.id) || []).map((b) => b.label).join(', ')]);
 
   async function copy() { try { await navigator.clipboard.writeText(text); flash('Classement copié : collez-le dans WhatsApp.'); } catch { flash('Copie impossible sur cet appareil.'); } }
-  function excel() { downloadCsv(`assiduite-${group}-${activity}-${p.start}.csv`, [['Rang', 'Nom', 'Points', 'Rencontres possibles', 'Dimanche', 'Lundi', 'Samedi', 'Badges (saison)'], ...tableRows]); }
+  function excel() { downloadCsv(`assiduite-${group}-${activity}-${p.start}.csv`, [['Rang', 'Nom', 'Points', 'Rencontres possibles', 'Présences depuis le début de la saison', 'Dimanche', 'Lundi', 'Samedi', 'Badges (saison)'], ...tableRows]); }
   async function pdf() {
     try {
       await downloadTablePdf({title, subtitle, summary: `${possible} rencontre${possible > 1 ? 's' : ''} sur la période · 1 point par présence`,
-        head: ['Rang', 'Nom', 'Points', 'Possibles', 'Dimanche', 'Lundi', 'Samedi', 'Badges'], body: tableRows, landscape: true,
+        head: ['Rang', 'Nom', 'Points', 'Possibles', 'Depuis le début', 'Dimanche', 'Lundi', 'Samedi', 'Badges'], body: tableRows, landscape: true,
         boldRows: top10.map((_, i) => i), filename: pdfFileName(`assiduite-${group}-${p.start}`), columnStyles: {0: {cellWidth: 14, halign: 'right'}, 1: {fontStyle: 'bold'}}});
     } catch { flash('Export PDF impossible. Réessayez.'); }
   }
   function print() {
-    const body = `<table><thead><tr><th>Rang</th><th>Nom</th><th>Points</th><th>Dimanche</th><th>Lundi</th><th>Samedi</th><th>Badges</th></tr></thead><tbody>` +
-      rows.map((r, i) => `<tr><td>${r.points ? (MEDALS[i] || i + 1) : '—'}</td><td><strong>${escapeHtml(name(r))}</strong></td><td>${r.points} / ${possible}</td><td>${r.by.dimanche}</td><td>${r.by.lundi}</td><td>${r.by.samedi}</td><td>${escapeHtml((badgeMap.get(r.id) || []).map((b) => b.emoji + ' ' + b.label).join(', '))}</td></tr>`).join('') + '</tbody></table>';
+    const body = `<table><thead><tr><th>Rang</th><th>Nom</th><th>Points</th><th>Depuis le début</th><th>Dimanche</th><th>Lundi</th><th>Samedi</th><th>Badges</th></tr></thead><tbody>` +
+      rows.map((r) => `<tr><td>${r.points ? (MEDALS[r.rank - 1] || r.rank) + (r.tied ? ' ex æquo' : '') : '—'}</td><td><strong>${escapeHtml(name(r))}</strong></td><td>${r.points} / ${possible}</td><td>${r.total}</td><td>${r.by.dimanche}</td><td>${r.by.lundi}</td><td>${r.by.samedi}</td><td>${escapeHtml((badgeMap.get(r.id) || []).map((b) => b.emoji + ' ' + b.label).join(', '))}</td></tr>`).join('') + '</tbody></table>';
     if (!openPrintWindow(title, subtitle, body)) flash('Autorisez l’ouverture d’une nouvelle fenêtre pour imprimer.');
   }
   async function shareImage() {
@@ -167,16 +168,18 @@ export default function AssiduityView({people, attendance, today}: {people: Pers
                     <span className="podium-avatar">{initials(podium[i])}</span>
                     <strong>{name(podium[i])}</strong>
                     <span className="podium-points">{pts(podium[i].points)}<small> / {possible}</small></span>
-                    {trend(podium[i], i)}
+                    {podium[i].tied && <span className="tie">ex æquo · {podium[i].rank}{podium[i].rank === 1 ? 'er' : 'e'}</span>}
+                    <span className="podium-since">{since(podium[i])}</span>
+                    {trend(podium[i])}
                     <span className="podium-badges">{(badgeMap.get(podium[i].id) || []).map((b) => <span key={b.label} title={b.label}>{b.emoji}</span>)}</span>
-                    <span className="podium-block">{i + 1}</span>
+                    <span className="podium-block">{podium[i].rank}</span>
                   </li>
                 ))}
               </ol>
               {top.length > 0 && <ol className="assiduity-list" start={4}>
-                {top.map((r, k) => <Row key={r.id} r={r} rank={k + 4} possible={possible} name={name(r)} badges={badgeMap.get(r.id) || []} trend={trend(r, k + 3)}/>)}
+                {top.map((r) => <Row key={r.id} r={r} possible={possible} name={name(r)} since={since(r)} badges={badgeMap.get(r.id) || []} trend={trend(r)}/>)}
               </ol>}
-              <p className="assiduity-legend">🌱 Premiers pas · 🔥 Série de dimanches · 🌟 Fidèle du mois · 🙏 Cœur de prière · 📖 Disciple assidu·e · 🎉 Palier de points <small>(badges de la saison, ▲▼ : évolution par rapport à la période précédente)</small></p>
+              <p className="assiduity-legend">🌱 Premiers pas · 🔥 Série de dimanches · 🌟 Fidèle du mois · 🙏 Cœur de prière · 📖 Disciple assidu·e · 🎉 Palier de points <small>(badges de la saison · ▲▼ : places gagnées ou perdues par rapport à la période précédente · à égalité de points, celui qui a le plus de présences depuis le début passe devant ; si c’est encore égal : ex æquo)</small></p>
             </>}
         </div>
 
@@ -185,7 +188,7 @@ export default function AssiduityView({people, attendance, today}: {people: Pers
             {showAll ? <><ChevronUp size={15}/> Masquer la suite du classement</> : <><ChevronDown size={15}/> Voir tout le monde ({rest.length} autre{rest.length > 1 ? 's' : ''})</>}
           </button>
           {showAll && <ol className="assiduity-list">
-            {rest.map((r) => <Row key={r.id} r={r} rank={r.points ? rows.indexOf(r) + 1 : 0} possible={possible} name={name(r)} badges={badgeMap.get(r.id) || []}/>)}
+            {rest.map((r) => <Row key={r.id} r={r} possible={possible} name={name(r)} since={since(r)} badges={badgeMap.get(r.id) || []} trend={r.points ? trend(r) : undefined}/>)}
           </ol>}
         </div>}
 
@@ -208,12 +211,13 @@ export default function AssiduityView({people, attendance, today}: {people: Pers
   );
 }
 
-function Row({r, rank, possible, name, badges, trend}: {r: RankRow; rank: number; possible: number; name: string; badges: {emoji: string; label: string}[]; trend?: React.ReactNode}) {
+function Row({r, possible, name, since, badges, trend}: {r: RankRow; possible: number; name: string; since: string; badges: {emoji: string; label: string}[]; trend?: React.ReactNode}) {
+  const rank = r.points ? r.rank : 0;
   const pct = possible ? Math.round((r.points / possible) * 100) : 0;
   return (
     <li className="assiduity-row">
       <span className="assiduity-rank">{rank || '—'}</span>
-      <span className="assiduity-name"><strong>{name}</strong>{badges.length > 0 && <small>{badges.map((b) => <span key={b.label} title={b.label}>{b.emoji}</span>)}</small>}</span>
+      <span className="assiduity-name"><strong>{name}{r.tied && <em className="tie">ex æquo</em>}</strong><span className="assiduity-since">{since}</span>{badges.length > 0 && <small>{badges.map((b) => <span key={b.label} title={b.label}>{b.emoji}</span>)}</small>}</span>
       <span className="assiduity-bar" aria-hidden="true"><i style={{width: `${pct}%`}}/></span>
       <span className="assiduity-points"><b>{r.points}</b> / {possible}</span>
       {trend && <span className="assiduity-trend">{trend}</span>}

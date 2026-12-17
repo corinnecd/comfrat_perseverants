@@ -66,9 +66,13 @@ const unique = (o: Occurrence[]) => {
   return o.filter((x) => { const k = x.activity + x.day; if (seen.has(k)) return false; seen.add(k); return true; });
 };
 
-export type RankRow = {id: string; points: number; possible: number; recent: number; by: Record<Activity, number>};
+export type RankRow = {id: string; points: number; possible: number; recent: number; total: number; rank: number; tied: boolean; by: Record<Activity, number>};
 
-/** Classement d’un groupe sur une période et une activité (points décroissants, puis régularité récente). */
+/**
+ * Classement d’un groupe sur une période et une activité.
+ * Ordre : points de la période, puis (à égalité) présences depuis le début de la saison, puis régularité récente.
+ * Deux personnes à égalité sur les points ET les présences depuis le début partagent le même rang (ex æquo).
+ */
 export function ranking(opts: {
   people: {id: string; status: string; first: string; last: string}[];
   presences: Presence[]; occurrences: Occurrence[];
@@ -81,7 +85,16 @@ export function ranking(opts: {
   const recentFrom = lastDays[0] || end;
   const ids = new Set(people.filter((p) => groupOf(p.status) === group).map((p) => p.id));
   const rows = new Map<string, RankRow>();
-  for (const id of ids) rows.set(id, {id, points: 0, possible, recent: 0, by: {dimanche: 0, lundi: 0, samedi: 0}});
+  for (const id of ids) rows.set(id, {id, points: 0, possible, recent: 0, total: 0, rank: 0, tied: false, by: {dimanche: 0, lundi: 0, samedi: 0}});
+  // Présences depuis le début de la saison jusqu’à la fin de la période (même activité).
+  const seasonStart = `${start.slice(0, 4)}-01-01`;
+  const seen = new Set<string>();
+  for (const pr of presences) {
+    if (!ids.has(pr.person) || pr.day < seasonStart || pr.day > end || !matches(pr.activity, activity)) continue;
+    const k = pr.person + pr.activity + pr.day;
+    if (seen.has(k)) continue;
+    seen.add(k); rows.get(pr.person)!.total++;
+  }
   const counted = new Set<string>();
   for (const pr of presences) {
     if (!ids.has(pr.person) || pr.day < start || pr.day > end || !matches(pr.activity, activity)) continue;
@@ -93,7 +106,13 @@ export function ranking(opts: {
     if (pr.day >= recentFrom) r.recent++;
   }
   const name = new Map(people.map((p) => [p.id, `${p.first} ${p.last}`]));
-  return [...rows.values()].sort((a, b) => b.points - a.points || b.recent - a.recent || (name.get(a.id) || '').localeCompare(name.get(b.id) || '', 'fr'));
+  const sorted = [...rows.values()].sort((a, b) => b.points - a.points || b.total - a.total || b.recent - a.recent || (name.get(a.id) || '').localeCompare(name.get(b.id) || '', 'fr'));
+  sorted.forEach((r, i) => {
+    const prev = sorted[i - 1];
+    r.rank = prev && prev.points === r.points && prev.total === r.total ? prev.rank : i + 1;
+  });
+  sorted.forEach((r, i) => { r.tied = !!r.points && ((sorted[i - 1]?.rank === r.rank) || (sorted[i + 1]?.rank === r.rank)); });
+  return sorted;
 }
 
 export type Badge = {emoji: string; label: string; description: string};
