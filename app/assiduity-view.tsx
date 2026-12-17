@@ -49,7 +49,7 @@ export default function AssiduityView({people, attendance, today}: {people: Pers
   }, [attendance, online]);
 
   const seasons = useMemo(() => [...new Set([thisSeason, ...occurrences.map((o) => seasonOf(o.day))])].filter((s) => s <= thisSeason).sort(), [occurrences, thisSeason]);
-  const ranked = people.filter((p) => !p.to_complete);
+  const ranked = useMemo(() => people.filter((p) => !p.to_complete), [people]);
   const p = period(kind, season, index);
   const prev = previousPeriod(kind, season, index);
   const rows = ranking({people: ranked, presences, occurrences, start: p.start, end: p.end, activity, group});
