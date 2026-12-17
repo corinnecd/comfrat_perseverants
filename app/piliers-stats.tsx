@@ -3,6 +3,8 @@ import {useMemo, useState} from 'react';
 import {Award, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, Landmark, TrendingUp, UserX, Users} from 'lucide-react';
 import {dateLabel, type Attendance, type Person} from './data';
 import {downloadCsv} from './print-window';
+import DirectoryExport from './directory-export';
+import {followText, personFollow} from './followed-by-field';
 
 type PeriodKind = 'semaine' | 'mois' | 'trimestre' | 'semestre' | 'annee';
 const PERIODS: {key: PeriodKind; label: string}[] = [
@@ -36,8 +38,9 @@ function periodBounds(kind: Exclude<PeriodKind, 'semaine'>, ref: string, offset:
  * Suivi des piliers (fiches au statut « Pilier ») : présences par rencontre, classement des plus assidus,
  * sur la semaine (dernière rencontre), le mois, le trimestre, le semestre ou l'année, avec navigation dans le temps.
  */
-export default function PiliersStats({people, attendance, meetingDay}: {people: Person[]; attendance: Attendance[]; meetingDay: string}) {
+export default function PiliersStats({people, attendance, meetingDay, onOpenPerson}: {people: Person[]; attendance: Attendance[]; meetingDay: string; onOpenPerson?: (p: Person) => void}) {
   const [kind, setKind] = useState<PeriodKind>('mois');
+  const [showRelaunch, setShowRelaunch] = useState(false);
   const [offset, setOffset] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -83,7 +86,9 @@ export default function PiliersStats({people, attendance, meetingDay}: {people: 
   const lastDay = allDays.at(-1);
   const presentLast = lastDay ? presentBy.get(lastDay)?.size || 0 : 0;
   const avgRate = rows.length && periodDays.length ? rows.reduce((s, r) => s + r.rate, 0) / rows.length : null;
-  const toRelaunch = rows.filter((r) => r.missed >= 2).length;
+  const relaunchRows = rows.filter((r) => r.missed >= 2).sort((a, b) => b.missed - a.missed || a.p.first.localeCompare(b.p.first, 'fr'));
+  const toRelaunch = relaunchRows.length;
+  const pilierNames = useMemo(() => new Map(people.map((x) => [x.id, `${x.first} ${x.last}`])), [people]);
   const maxY = Math.max(piliers.length, 1);
   const recentDays = allDays.slice(-8);
 
@@ -123,8 +128,40 @@ export default function PiliersStats({people, attendance, meetingDay}: {people: 
               <div><span><TrendingUp size={15}/> Présents à la dernière rencontre</span><strong>{presentLast}<small> / {piliers.length}</small></strong>{lastDay && <em>{dateLabel(lastDay, {day: 'numeric', month: 'long'})}</em>}</div>
               <div><span><Award size={15}/> Taux moyen sur la période</span><strong>{avgRate === null ? '—' : `${Math.round(avgRate * 100)} %`}</strong><em>{periodDays.length} rencontre{periodDays.length > 1 ? 's' : ''}</em></div>
               <div><span><Users size={15}/> Piliers inscrits</span><strong>{piliers.length}</strong></div>
-              <div className={toRelaunch ? 'warn' : ''}><span><UserX size={15}/> À relancer</span><strong>{toRelaunch}</strong><em>absents 2 rencontres ou +</em></div>
+              <button type="button" className={'piliers-tile-button' + (toRelaunch ? ' warn' : '') + (showRelaunch ? ' active' : '')} aria-expanded={showRelaunch} onClick={() => setShowRelaunch((x) => !x)}>
+                <span><UserX size={15}/> À relancer</span><strong>{toRelaunch}</strong><em>absents 2 rencontres ou +</em>
+                <small className="tile-cta">{showRelaunch ? <>Masquer la liste <ChevronUp size={14}/></> : <>Voir la liste <ChevronDown size={14}/></>}</small>
+              </button>
             </div>
+
+            {showRelaunch && <div className="relaunch-panel">
+              <div className="relaunch-head"><h3><UserX size={17}/> Piliers à relancer</h3><button type="button" className="text-link" onClick={() => setShowRelaunch(false)}>Fermer</button></div>
+              {relaunchRows.length === 0
+                ? <p className="welcome-hint">Aucun pilier à relancer : tous sont venus à l’une des 2 dernières rencontres.</p>
+                : <>
+                  <ul className="relaunch-list">
+                    {relaunchRows.map((r) => {
+                      const follow = personFollow(r.p, pilierNames);
+                      return (
+                        <li key={r.p.id}>
+                          <button type="button" className="relaunch-name" onClick={() => onOpenPerson?.(r.p)} disabled={!onOpenPerson}>
+                            <strong>{r.p.first} {r.p.last}</strong>
+                            <small>Absent·e depuis {r.missed} rencontre{r.missed > 1 ? 's' : ''} · dernière présence : {r.last ? dateLabel(r.last, {day: 'numeric', month: 'long', year: 'numeric'}) : 'jamais'}</small>
+                            <small>{followText(follow)}</small>
+                          </button>
+                          {r.p.phone && <a className="relaunch-phone" href={'tel:' + r.p.phone.replace(/\s+/g, '')}>{r.p.phone}</a>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <DirectoryExport title="Piliers à relancer" filterLabel="absents depuis 2 rencontres ou plus" rows={relaunchRows.map((r) => ({
+                    first: r.p.first, last: r.p.last, status: r.p.status, phone: r.p.phone, email: r.p.email, city: r.p.city, department: r.p.department,
+                    birthday_day: r.p.birthday_day, birthday_month: r.p.birthday_month, birthday_year: r.p.birthday_year, age_range: r.p.age_range,
+                    serves: r.p.serves, service_department: r.p.service_department, vehicle: r.p.vehicle, followed: personFollow(r.p, pilierNames) || 'Non renseigné',
+                    parent: '', lastPresence: r.last, note: `Absent·e depuis ${r.missed} rencontre${r.missed > 1 ? 's' : ''}`,
+                  }))}/>
+                </>}
+            </div>}
 
             <figure className="piliers-chart">
               <figcaption>Piliers présents par rencontre {kind === 'semaine' ? '(12 dernières rencontres)' : ''}
