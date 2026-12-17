@@ -235,5 +235,5 @@ body{background:var(--brand-cream)}.topbar{background:#fffcf7;border-bottom-colo
 .online-tabs>button,.piliers-periods>button{width:100%;justify-content:center;text-align:center}
 }
 .button-row>label:is(.primary,.secondary){flex:1 1 auto;justify-content:center}@media(max-width:767px){.button-row>label:is(.primary,.secondary),.button-row>a:is(.primary,.secondary){width:100%}}
-@media(max-width:767px){.piliers-filters{display:flex;flex-direction:column;align-items:stretch;gap:12px}.piliers-filters>.piliers-periods{width:100%}.piliers-filters>.piliers-nav{align-self:center}}
+@media(max-width:767px){.piliers-filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center}.piliers-filters>.piliers-periods{display:contents}.piliers-filters>.piliers-periods>button{width:100%;justify-content:center}.piliers-filters>.piliers-nav{justify-content:space-between;gap:6px;font-size:13px}.piliers-filters>.piliers-nav span{text-align:center;flex:1}.online-stats .piliers-filters>.piliers-nav{grid-column:1/-1;justify-content:center}}
 @media(max-width:767px){.piliers-body{padding-left:17px;padding-right:17px}.piliers-periods.online-tabs{gap:10px}.piliers-periods.online-tabs>button{border-radius:14px;padding:9px 10px;line-height:1.25;min-height:46px}}
