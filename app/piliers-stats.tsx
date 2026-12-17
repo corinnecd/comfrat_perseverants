@@ -120,9 +120,9 @@ export default function PiliersStats({people, attendance, meetingDay}: {people: 
           ? <div className="empty"><Users size={28}/><h3>Aucun pilier inscrit</h3><p>Les statistiques apparaîtront quand des fiches auront le statut « Pilier ».</p></div>
           : <>
             <div className="piliers-tiles">
-              <div><span><Users size={15}/> Piliers inscrits</span><strong>{piliers.length}</strong></div>
               <div><span><TrendingUp size={15}/> Présents à la dernière rencontre</span><strong>{presentLast}<small> / {piliers.length}</small></strong>{lastDay && <em>{dateLabel(lastDay, {day: 'numeric', month: 'long'})}</em>}</div>
               <div><span><Award size={15}/> Taux moyen sur la période</span><strong>{avgRate === null ? '—' : `${Math.round(avgRate * 100)} %`}</strong><em>{periodDays.length} rencontre{periodDays.length > 1 ? 's' : ''}</em></div>
+              <div><span><Users size={15}/> Piliers inscrits</span><strong>{piliers.length}</strong></div>
               <div className={toRelaunch ? 'warn' : ''}><span><UserX size={15}/> À relancer</span><strong>{toRelaunch}</strong><em>absents 2 rencontres ou +</em></div>
             </div>
 
