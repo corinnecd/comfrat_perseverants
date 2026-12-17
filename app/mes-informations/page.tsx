@@ -85,8 +85,10 @@ export default function MesInformationsPage() {
         {state === 'saved' && <>
           <h1>Merci {who} !</h1>
           <p className="children-notice" role="status"><Check size={16}/> Vos informations sont enregistrées.</p>
-          <button type="button" className="secondary" onClick={() => setState('edit')}><Pencil size={16}/> Modifier à nouveau</button>
-          <a className="primary" href="/">Retour à l’accueil</a>
+          <div className="my-info-actions">
+            <button type="button" className="secondary" onClick={() => setState('edit')}><Pencil size={16}/> Modifier à nouveau</button>
+            <a className="primary" href="/">Retour à l’accueil</a>
+          </div>
         </>}
       </section>
 

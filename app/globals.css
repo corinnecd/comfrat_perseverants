@@ -207,3 +207,4 @@ body{background:var(--brand-cream)}.topbar{background:#fffcf7;border-bottom-colo
 .is-capturing .birthday-share{display:none}
 .edit-info-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;font-weight:700;color:#24384c}.sharing-links{display:grid;gap:8px}.sharing-wa{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:7px;background:#e8f6ee;color:#1d6b3a;font-size:13px;font-weight:700;text-decoration:none}.my-info .registration-form{text-align:left}
 .self-edit-verify h2{display:flex;align-items:center;gap:8px;margin:0}.self-edit-verify{margin-top:8px}
+.my-info-actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:10px;width:100%;margin-top:6px}.my-info-actions>*{flex:1 1 180px;max-width:240px;min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:0;padding:0 16px;font-size:15px;box-sizing:border-box;text-decoration:none}
