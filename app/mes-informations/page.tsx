@@ -1,4 +1,5 @@
 'use client';
+import MyPoints from '../my-points';
 import {useEffect, useState} from 'react';
 import {ArrowLeft, ArrowRight, Check, Pencil, X} from 'lucide-react';
 import {Dialog, DialogContent, DialogDescription, DialogTitle} from '@/components/ui/dialog';
@@ -79,6 +80,7 @@ export default function MesInformationsPage() {
           <h1>{who ? `Bonjour ${who} !` : 'Mes informations'}</h1>
           <p>Vérifiez et complétez vos informations, puis enregistrez. Aucune présence n’est enregistrée ici.</p>
           <SelfEdit token={token} autoOpen onSaved={(name) => { setWho(name); setState('saved'); }}/>
+          <MyPoints token={token || undefined}/>
           <button type="button" className="text-link not-me" onClick={() => void notMe()}>Ce n’est pas vous{who ? `, ${who}` : ''} ? Changer de personne</button>
         </>}
 
@@ -89,6 +91,7 @@ export default function MesInformationsPage() {
             <button type="button" className="secondary" onClick={() => setState('edit')}><Pencil size={16}/> Modifier à nouveau</button>
             <a className="primary" href="/">Retour à l’accueil</a>
           </div>
+          <MyPoints token={token || undefined}/>
         </>}
       </section>
 

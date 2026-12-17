@@ -250,3 +250,84 @@ body{background:var(--brand-cream)}.topbar{background:#fffcf7;border-bottom-colo
 .relaunch-phone{font-weight:700;color:#001b35;font-size:13.5px;white-space:nowrap}
 .relaunch-panel .presence-export{border-radius:10px;border:1px solid #efe4d2;background:#fff}
 @media(max-width:767px){.relaunch-panel{padding:12px}.relaunch-panel .presence-export{padding:12px}.relaunch-panel .feedback-export-actions .secondary{white-space:nowrap;padding:8px 6px}}
+/* ===== Assiduité ===== */
+.assiduity{display:grid;gap:18px}
+.assiduity-hero{position:relative;overflow:hidden;border-radius:22px;padding:26px 26px 22px;color:#fff;background:radial-gradient(120% 140% at 100% 0%,#f2c86a33 0,transparent 55%),linear-gradient(135deg,#001b35 0%,#0d2c4d 60%,#3b2a12 130%);box-shadow:0 18px 50px #001b3522}
+.assiduity-hero h2{display:flex;align-items:center;gap:10px;margin:4px 0 8px;font-family:Georgia,serif;font-size:30px;font-weight:500;color:#fff}
+.assiduity-hero h2 svg{color:#f2c86a}
+.assiduity-hero p{margin:0;max-width:640px;color:#d8e0ea;font-size:14px;line-height:1.55;position:relative}
+.assiduity-kicker{color:#f2c86a!important;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;font-size:11px!important}
+.assiduity-seasons{display:flex;gap:8px;margin-top:14px;position:relative}.assiduity-seasons .secondary{background:#ffffff14;color:#fff;border-color:#ffffff40}
+.confetti{position:absolute;inset:0;pointer-events:none}
+.confetti i{position:absolute;top:-14px;width:8px;height:13px;border-radius:2px;opacity:0;animation:confetti-fall 2.6s ease-out forwards}
+.confetti i:nth-child(3n){width:6px;height:6px;border-radius:50%}
+@keyframes confetti-fall{0%{opacity:0;transform:translateY(0) rotate(0)}10%{opacity:1}100%{opacity:0;transform:translateY(190px) rotate(320deg)}}
+@media(prefers-reduced-motion:reduce){.confetti{display:none}}
+.assiduity-card{padding:20px 22px;display:grid;gap:16px}
+.assiduity-controls{display:grid;gap:12px}
+.assiduity-groups,.assiduity-activities{display:flex;flex-wrap:wrap;gap:8px}
+.assiduity-groups button{flex:1 1 220px;justify-content:center;font-size:14px;min-height:46px}
+.assiduity-activities button{border-radius:999px;min-height:38px;padding:8px 14px;font-size:13px}
+.assiduity-board{border-radius:18px;padding:18px 16px 14px;background:linear-gradient(180deg,#fffaf0 0%,#fff 70%);border:1px solid #efdcb4}
+.assiduity-board-head{display:grid;justify-items:center;text-align:center;gap:2px;margin-bottom:14px}
+.assiduity-board-head span{font-size:12px;font-weight:700;color:#9a650e;letter-spacing:.4px}
+.assiduity-board-head strong{font-family:Georgia,serif;font-size:22px;font-weight:500;color:#001b35}
+.assiduity-board-head small{font-size:12px;color:#7e8a96}
+.podium{list-style:none;margin:0 auto;padding:0;display:grid;grid-template-columns:repeat(3,1fr);align-items:end;gap:10px;max-width:620px}
+.podium-step{display:grid;justify-items:center;text-align:center;gap:4px;animation:podium-rise .7s ease-out both}
+.podium-step.place-1{animation-delay:.25s}.podium-step.place-3{animation-delay:.1s}
+@keyframes podium-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.podium-step{animation:none}}
+.podium-medal{font-size:30px;line-height:1}
+.place-1 .podium-medal{font-size:38px}
+.podium-avatar{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#fdf1dc;color:#9a650e;font-weight:800;font-size:16px;border:3px solid #e5b54a}
+.place-1 .podium-avatar{width:64px;height:64px;font-size:19px;background:#fff3d1;box-shadow:0 0 0 6px #f2c86a33}
+.place-2 .podium-avatar{border-color:#b8c2cc;background:#f2f5f8;color:#4a5866}
+.place-3 .podium-avatar{border-color:#d49a6a;background:#fbeee3;color:#8a4f22}
+.podium-step strong{font-size:13.5px;color:#001b35;line-height:1.25}
+.podium-points{font-weight:800;color:#001b35;font-size:15px}.podium-points small{font-weight:500;color:#8a96a1;font-size:12px}
+.podium-badges{font-size:14px;letter-spacing:2px;min-height:18px}
+.podium-block{display:grid;place-items:center;width:100%;border-radius:12px 12px 4px 4px;color:#fff;font-family:Georgia,serif;font-size:26px;margin-top:4px}
+.place-1 .podium-block{height:96px;background:linear-gradient(180deg,#f2c86a,#d9a032)}
+.place-2 .podium-block{height:70px;background:linear-gradient(180deg,#c9d2da,#9eabb8)}
+.place-3 .podium-block{height:52px;background:linear-gradient(180deg,#e2b48c,#c4844f)}
+.assiduity-podium-trend{display:flex;justify-content:center;gap:16px;margin:10px 0 0;font-size:12px}
+.assiduity-list{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:6px}
+.assiduity-row{display:grid;grid-template-columns:34px minmax(0,1.4fr) minmax(60px,1fr) 64px 70px;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:#fff;border:1px solid #f0e6d4}
+.assiduity-rank{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#001b35;color:#fff;font-weight:700;font-size:12.5px}
+.assiduity-name{display:grid;min-width:0}.assiduity-name strong{font-size:14px;color:#24384c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.assiduity-name small{letter-spacing:2px;font-size:13px}
+.assiduity-bar{height:8px;border-radius:999px;background:#f1e7d6;overflow:hidden}.assiduity-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#e5b54a,#d9743a)}
+.assiduity-points{font-size:13px;color:#7e8a96;text-align:right}.assiduity-points b{font-size:15px;color:#001b35}
+.assiduity-trend{text-align:right}
+.trend{font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 7px;white-space:nowrap}
+.trend.up{color:#1d6b3a;background:#e6f4ec}.trend.down{color:#a33a2c;background:#fbeaea}.trend.same{color:#6c7a89;background:#f0f3f5}.trend.new{color:#9a650e;background:#fdf1dc}
+.assiduity-rest .assiduity-list{margin-top:10px}.assiduity-rest .assiduity-row{background:#fffdf9}
+.assiduity-rest .assiduity-rank{background:#e9e2d6;color:#5b6b7a}
+.assiduity-empty{display:grid;justify-items:center;gap:4px;padding:26px 0;color:#6c7a89}.assiduity-empty span{font-size:34px}
+.assiduity-export{border-radius:14px;border:1px solid #efe4d2}
+.assiduity-foot{margin:0;font-size:12px;color:#8793a0}
+.is-capturing .confetti,.is-capturing .podium-step{animation:none!important}
+@media(max-width:767px){
+.assiduity-hero{padding:22px 18px 18px}.assiduity-hero h2{font-size:25px}
+.assiduity-card{padding:16px 14px}
+.assiduity-activities{display:grid;grid-template-columns:1fr 1fr}.assiduity-activities button{width:100%;justify-content:center;border-radius:14px;min-height:46px;line-height:1.25}
+.assiduity-board{padding:14px 10px}
+.podium{gap:6px}.podium-step strong{font-size:12px}.podium-avatar{width:44px;height:44px;font-size:14px}.place-1 .podium-avatar{width:54px;height:54px}
+.assiduity-row{grid-template-columns:30px minmax(0,1fr) 58px;grid-template-areas:"rank name pts" "rank bar trend";row-gap:6px}
+.assiduity-rank{grid-area:rank}.assiduity-name{grid-area:name}.assiduity-points{grid-area:pts}.assiduity-bar{grid-area:bar}.assiduity-trend{grid-area:trend}
+.assiduity-export .feedback-export-actions>.primary{grid-column:1/-1}
+}
+/* Encart « Mes points » (espace membre) */
+.my-points{margin:18px auto 0;max-width:440px;text-align:left;border-radius:16px;padding:16px;background:linear-gradient(135deg,#fff8e6,#fffdf8);border:1px solid #efd9a8;box-shadow:0 8px 24px #9a650e14}
+.my-points-head{display:flex;align-items:center;gap:12px}
+.my-points-star{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#001b35;font-size:22px;flex:none}
+.my-points-kicker{margin:0!important;font-size:11px!important;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#9a650e!important}
+.my-points-total{margin:2px 0 0!important;font-size:14px!important;color:#5b6b7a!important}.my-points-total strong{font-size:20px;color:#001b35}
+.my-points-by{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.my-points-by li{display:grid;justify-items:center;gap:2px;padding:8px 4px;border-radius:10px;background:#fff;border:1px solid #f0e3c8;font-size:12px;color:#5b6b7a}
+.my-points-by b{font-size:14px;color:#001b35}
+.my-points-badges{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.my-points-badges li{font-size:12px;font-weight:600;color:#5c4210;background:#fdf1dc;border-radius:999px;padding:4px 10px}
+.my-points-cheer{margin:10px 0 0!important;font-size:13px!important;color:#1d6b3a!important;font-weight:600}
+.assiduity-legend{margin:14px 0 0;text-align:center;font-size:12px;color:#5b6b7a;line-height:1.7}.assiduity-legend small{display:block;color:#8793a0}
+@media(max-width:767px){.assiduity-export .feedback-export-actions>:last-child{grid-column:auto}.assiduity-export .feedback-export-actions>*{white-space:nowrap;padding-left:6px;padding-right:6px}}

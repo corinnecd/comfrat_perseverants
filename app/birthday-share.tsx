@@ -17,7 +17,7 @@ export function birthdayText({kicker, title, celebrants, upcoming, past}: {kicke
 }
 
 /** Photographie la page Anniversaires telle qu'elle s'affiche (sans les boutons de partage). */
-async function captureNode(node: HTMLElement): Promise<Blob> {
+export async function captureNode(node: HTMLElement): Promise<Blob> {
   const {toBlob} = await import('html-to-image');
   // Pendant la photo : animations figées (sinon certains éléments sont capturés invisibles).
   node.classList.add('is-capturing');

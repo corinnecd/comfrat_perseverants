@@ -1,4 +1,5 @@
 'use client';
+import MyPoints from '../my-points';
 import {useCallback, useEffect, useState} from 'react';
 import {ArrowLeft, Check, Clock, Globe, Lock} from 'lucide-react';
 import AlreadyRegistered from '../already-registered';
@@ -13,6 +14,7 @@ export default function EnLignePage() {
   const [events, setEvents] = useState<OnlineEvent[] | null>(null);
   const [next, setNext] = useState<Next[]>([]);
   const [first, setFirst] = useState<string | null>(null);
+  const [lastToken, setLastToken] = useState<string | undefined>();
   const [busy, setBusy] = useState(''), [error, setError] = useState(''), [done, setDone] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
@@ -26,7 +28,7 @@ export default function EnLignePage() {
   useEffect(() => { const t = setTimeout(() => void load(), 0); return () => clearTimeout(t); }, [load]);
 
   async function validate(ev: OnlineEvent, token?: string) {
-    setBusy(ev.id); setError('');
+    setBusy(ev.id); setError(''); if (token) setLastToken(token);
     try {
       const r = await fetch('/api/en-ligne', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({event: ev.id, token})});
       const b = (await r.json()) as {first?: string; alreadyPresent?: boolean; error?: string};
@@ -66,6 +68,7 @@ export default function EnLignePage() {
         ))}
         {error && <p className="form-error" role="alert">{error}</p>}
         {events && events.length > 0 && !first && <p className="welcome-hint">Pas encore inscrit·e ? Inscrivez-vous lors de la Com’Frat du dimanche, ou demandez à un responsable de créer votre fiche.</p>}
+        {Object.keys(done).length > 0 && <MyPoints token={lastToken} refreshKey={Object.keys(done).join()}/>}
         {first && <button type="button" className="text-link not-me" onClick={() => void notMe()}>Ce n’est pas vous, {first} ? Changer de personne</button>}
       </section>
     </main>
