@@ -1,0 +1,86 @@
+import {db} from '../db/raw';
+import {parisDay} from './dates';
+import {parisTime, type EventRow} from './events-store';
+
+/** Types de rencontres suivies à part de la Com'Frat. */
+export type OnlineKind = 'enseignement' | 'intercession' | 'reunion_piliers' | 'reunion_conseil';
+export const ONLINE_KINDS: {kind: OnlineKind; label: string; short: string; audience: 'tous' | 'piliers' | 'conseil'}[] = [
+  {kind: 'enseignement', label: 'Enseignement du lundi', short: 'Enseignement', audience: 'tous'},
+  {kind: 'intercession', label: 'Prière et intercession pour les âmes', short: 'Intercession', audience: 'tous'},
+  {kind: 'reunion_piliers', label: 'Réunion des piliers', short: 'Réunion piliers', audience: 'piliers'},
+  {kind: 'reunion_conseil', label: 'Réunion du conseil', short: 'Réunion conseil', audience: 'conseil'},
+];
+export const kindInfo = (k: string | null | undefined) => ONLINE_KINDS.find((x) => x.kind === k) || null;
+
+/**
+ * Rencontres en ligne régulières : créées automatiquement chaque semaine.
+ * Ouverture 30 min avant le début, fermeture 1 h après la fin (heure de Paris).
+ */
+export const RECURRING: {kind: OnlineKind; weekday: number; start: string; end: string; dayLabel: string}[] = [
+  {kind: 'enseignement', weekday: 1, start: '21:00', end: '23:00', dayLabel: 'Chaque lundi, 21 h – 23 h'},
+  {kind: 'intercession', weekday: 6, start: '22:00', end: '23:30', dayLabel: 'Chaque samedi, 22 h – 23 h 30'},
+];
+const OPEN_BEFORE_MIN = 30, CLOSE_AFTER_MIN = 60;
+const shift = (day: string, n: number) => new Date(Date.parse(day + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+const weekdayOf = (day: string) => new Date(day + 'T12:00:00Z').getUTCDay();
+const addMin = (iso: string, m: number) => new Date(Date.parse(iso) + m * 60000).toISOString();
+
+/** Créneau (ouverture / fermeture) d'une rencontre régulière pour un jour donné. */
+function windowFor(r: (typeof RECURRING)[number], day: string) {
+  const start = parisTime(day, r.start)!, endSame = parisTime(day, r.end)!;
+  const end = endSame > start ? endSame : parisTime(shift(day, 1), r.end)!;
+  return {opens: addMin(start, -OPEN_BEFORE_MIN), closes: addMin(end, CLOSE_AFTER_MIN)};
+}
+
+/** Crée (si besoin) les rencontres régulières dont le créneau est ouvert maintenant. */
+export async function ensureRecurringOpen(now = new Date()) {
+  const today = parisDay(now);
+  const d = db();
+  for (const r of RECURRING) {
+    for (const day of [today, shift(today, -1)]) {
+      if (weekdayOf(day) !== r.weekday) continue;
+      const w = windowFor(r, day);
+      if (now.toISOString() < w.opens || now.toISOString() >= w.closes) continue;
+      const existing = await d.prepare('SELECT id FROM events WHERE kind=? AND day=?').bind(r.kind, day).first<{id: string}>();
+      if (!existing) {
+        const label = kindInfo(r.kind)!.label;
+        await d.prepare('INSERT INTO events(id,name,day,opens_at,closes_at,token,created,kind) VALUES(?,?,?,?,?,?,?,?)')
+          .bind(crypto.randomUUID(), label, day, w.opens, w.closes, crypto.randomUUID() + crypto.randomUUID(), now.toISOString(), r.kind).run();
+      }
+    }
+  }
+}
+
+/** Prochain créneau d'une rencontre régulière (pour l'afficher quand rien n'est ouvert). */
+export function nextRecurring(now = new Date()) {
+  const today = parisDay(now);
+  const out: {kind: OnlineKind; label: string; opens: string; starts: string}[] = [];
+  for (const r of RECURRING) {
+    for (let i = 0; i < 8; i++) {
+      const day = shift(today, i);
+      if (weekdayOf(day) !== r.weekday) continue;
+      const w = windowFor(r, day);
+      if (w.closes <= now.toISOString()) continue;
+      out.push({kind: r.kind, label: kindInfo(r.kind)!.label, opens: w.opens, starts: parisTime(day, r.start)!});
+      break;
+    }
+  }
+  return out.sort((a, b) => a.starts.localeCompare(b.starts));
+}
+
+/** Rencontres en ligne ouvertes maintenant (régulières + réunions créées par les responsables). */
+export async function openOnlineEvents(now = new Date()) {
+  await ensureRecurringOpen(now);
+  const iso = now.toISOString();
+  const rows = await db().prepare("SELECT * FROM events WHERE kind IS NOT NULL AND kind<>'' AND opens_at<=? AND closes_at>? ORDER BY opens_at").bind(iso, iso).all<EventRow & {kind: string}>();
+  return rows.results;
+}
+
+/** La personne peut-elle valider sa présence à ce type de rencontre ? */
+export async function canAttend(kind: string, personId: string, status: string) {
+  const info = kindInfo(kind);
+  if (!info || info.audience === 'tous') return true;
+  if (info.audience === 'piliers') return status === 'Pilier' || status === 'Pasteur';
+  const row = await db().prepare('SELECT conseil FROM person_details WHERE person=?').bind(personId).first<{conseil: string | null}>();
+  return row?.conseil === 'oui' || status === 'Pasteur';
+}

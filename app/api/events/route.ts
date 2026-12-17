@@ -47,6 +47,7 @@ export async function POST(req: Request) {
       const opens = parisTime(day, String(b.opens || ''));
       let closes = parisTime(day, String(b.closes || ''));
       if (!name || name.length > 120) return json({error: 'Donnez un nom à l’événement (120 caractères au maximum).'}, 400);
+      const kind = typeof b.kind === 'string' && ['enseignement', 'intercession', 'reunion_piliers', 'reunion_conseil'].includes(b.kind) ? b.kind : null;
       if (!opens || !closes) return json({error: 'Vérifiez la date et les heures d’ouverture et de fermeture.'}, 400);
       // Veillée qui traverse minuit : si la fermeture est ≤ à l'ouverture, on la place au lendemain.
       if (closes <= opens && /^\d{4}-\d{2}-\d{2}$/.test(day)) {
@@ -57,12 +58,12 @@ export async function POST(req: Request) {
       if (closes <= opens) return json({error: 'L’heure de fermeture doit être après l’heure d’ouverture.'}, 400);
       if (b.action === 'create') {
         const id = crypto.randomUUID();
-        await d.prepare('INSERT INTO events(id,name,day,opens_at,closes_at,token,created) VALUES(?,?,?,?,?,?,?)')
-          .bind(id, name, day, opens, closes, crypto.randomUUID() + crypto.randomUUID(), now).run();
+        await d.prepare('INSERT INTO events(id,name,day,opens_at,closes_at,token,created,kind) VALUES(?,?,?,?,?,?,?,?)')
+          .bind(id, name, day, opens, closes, crypto.randomUUID() + crypto.randomUUID(), now, kind).run();
         return json({ok: true, id});
       }
       if (typeof b.id !== 'string') return json({error: 'Événement introuvable.'}, 400);
-      await d.prepare('UPDATE events SET name=?,day=?,opens_at=?,closes_at=? WHERE id=?').bind(name, day, opens, closes, b.id).run();
+      await d.prepare('UPDATE events SET name=?,day=?,opens_at=?,closes_at=?,kind=? WHERE id=?').bind(name, day, opens, closes, kind, b.id).run();
       return json({ok: true});
     }
 

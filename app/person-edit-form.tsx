@@ -26,6 +26,7 @@ export default function PersonEditForm({person, onSaved, onCancel}: {person: Per
   });
   const isChild = values.status === CHILD_STATUS;
   const needsYear = isChild || YOUNG_AGE_RANGES.includes(values.age_range);
+  const [conseil, setConseil] = useState(person.conseil === 'oui');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const set = (key: keyof typeof values) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setValues((v) => ({...v, [key]: e.target.value}));
@@ -35,7 +36,7 @@ export default function PersonEditForm({person, onSaved, onCancel}: {person: Per
     setBusy(true);
     setError('');
     try {
-      const r = await fetch('/api/manage', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'update', id: person.id, ...values})});
+      const r = await fetch('/api/manage', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'update', id: person.id, ...values, conseil})});
       const b = (await r.json()) as {error?: string};
       if (!r.ok) throw Error(b.error || 'Enregistrement impossible.');
       onSaved({
@@ -50,6 +51,7 @@ export default function PersonEditForm({person, onSaved, onCancel}: {person: Per
         serves: values.serves || null,
         service_department: values.serves === 'oui' ? values.service_department.trim() : null,
         followed_by: values.followed_by || null,
+        conseil: conseil ? 'oui' : null,
       });
     } catch (err) {
       setError((err as Error).message);
@@ -91,6 +93,7 @@ export default function PersonEditForm({person, onSaved, onCancel}: {person: Per
       {!isChild && <VehicleField value={values.vehicle} onChange={(v) => setValues((x) => ({...x, vehicle: v}))}/>}
       {!isChild && <ServiceField value={values.serves} department={values.service_department} onChange={(s, d) => setValues((x) => ({...x, serves: s, service_department: d}))}/>}
       {!isChild && <FollowedByField value={values.followed_by} onChange={(v) => setValues((x) => ({...x, followed_by: v}))}/>}
+      {!isChild && <label className="conseil-check"><input type="checkbox" checked={conseil} onChange={(e) => setConseil(e.target.checked)}/> Membre du conseil <small>(peut valider sa présence aux réunions du conseil)</small></label>}
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="button-row">
         <button className="primary" disabled={busy}><Check size={17}/> {busy ? 'Enregistrement…' : 'Enregistrer les modifications'}</button>

@@ -40,4 +40,8 @@ export const SCHEMA: string[] = [
   // Fiches importées depuis un fichier (Excel / CSV) : date d'import tant que la personne n'a pas complété sa fiche.
   // Ces fiches ne comptent dans aucune statistique avant d'être complétées.
   "ALTER TABLE people ADD COLUMN IF NOT EXISTS to_complete TEXT",
+  // Rencontres en ligne : type d'événement (enseignement, intercession, reunion_piliers, reunion_conseil ; vide = événement ponctuel).
+  "ALTER TABLE events ADD COLUMN IF NOT EXISTS kind TEXT",
+  // Membre du conseil (« oui ») : peut valider sa présence aux réunions du conseil.
+  "ALTER TABLE person_details ADD COLUMN IF NOT EXISTS conseil TEXT",
 ];

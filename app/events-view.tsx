@@ -6,7 +6,10 @@ import {dateLabel} from './dates';
 import type {Person} from './data';
 import PresenceExport from './presence-export';
 
-type EventItem = {id: string; name: string; day: string; opens_at: string; closes_at: string; token: string; present: number; status: 'upcoming' | 'open' | 'closed'};
+type EventItem = {id: string; name: string; day: string; opens_at: string; closes_at: string; token: string; present: number; status: 'upcoming' | 'open' | 'closed'; kind?: string | null};
+/** Type de rencontre : ponctuelle (QR) ou en ligne (validation par le lien /en-ligne). */
+const EVENT_KINDS: [string, string][] = [['', 'Événement ponctuel (QR sur place)'], ['reunion_piliers', 'Réunion des piliers (en ligne)'], ['reunion_conseil', 'Réunion du conseil (en ligne)'], ['enseignement', 'Enseignement (en ligne)'], ['intercession', 'Prière et intercession (en ligne)']];
+const kindLabel = (k?: string | null) => EVENT_KINDS.find(([v]) => v === (k || ''))?.[1] || '';
 type Attendee = {person: string; time: string; mode: string; first: string; last: string; status: string; parent: string | null; vehicle: string | null};
 
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris'});
@@ -36,7 +39,7 @@ export default function EventsView({people}: {people: Person[]}) {
   const followOf = (id: string) => { const p = peopleById.get(id); return p ? personFollow(p, pilierNames) : ''; };
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const emptyForm = {name: 'Culte du matin', day: nextSunday(), opens: '08:30', closes: '13:00'};
+  const emptyForm = {name: 'Culte du matin', day: nextSunday(), opens: '08:30', closes: '13:00', kind: ''};
   const [form, setForm] = useState(emptyForm);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -93,7 +96,7 @@ export default function EventsView({people}: {people: Person[]}) {
   /** Ouvre le formulaire pré-rempli avec les valeurs d'un événement existant. */
   function startEdit(ev: EventItem) {
     setEditingId(ev.id);
-    setForm({name: ev.name, day: ev.day, opens: hhmm(ev.opens_at), closes: hhmm(ev.closes_at)});
+    setForm({name: ev.name, day: ev.day, opens: hhmm(ev.opens_at), closes: hhmm(ev.closes_at), kind: ev.kind || ''});
     setShowForm(true);
     setMessage(''); setError('');
     if (typeof window !== 'undefined') window.scrollTo({top: 0, behavior: 'smooth'});
@@ -127,6 +130,8 @@ export default function EventsView({people}: {people: Person[]}) {
       {showForm && (
         <form className="event-form" onSubmit={create}>
           {editingId && <p className="children-intro"><Pencil size={14}/> Modification de l’événement</p>}
+          <label className="event-kind-field">Type de rencontre<select value={form.kind} onChange={(e) => { const k = e.target.value; const preset: Record<string, [string, string, string]> = {reunion_piliers: ['Réunion des piliers', '20:00', '22:30'], reunion_conseil: ['Réunion du conseil', '20:00', '22:30']}; setForm(preset[k] && !editingId ? {...form, kind: k, name: preset[k][0], opens: preset[k][1], closes: preset[k][2]} : {...form, kind: k}); }}>{EVENT_KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+          {form.kind && <p className="event-kind-note">En ligne : les participants valident leur présence avec le lien <strong>comfratperseverants.vercel.app/en-ligne</strong> pendant le créneau ci-dessous.{form.kind === 'reunion_piliers' ? ' Réservé aux piliers (et pasteurs).' : form.kind === 'reunion_conseil' ? ' Réservé aux membres du conseil (cochés dans leur fiche) et aux pasteurs.' : ''}</p>}
           <label>Nom de l’événement<input required maxLength={120} value={form.name} onChange={(e) => setForm({...form, name: e.target.value})}/></label>
           <label>Date<input type="date" required value={form.day} onChange={(e) => setForm({...form, day: e.target.value})}/></label>
           <label>Ouverture du scan<input type="time" required value={form.opens} onChange={(e) => setForm({...form, opens: e.target.value})}/></label>
@@ -149,7 +154,7 @@ export default function EventsView({people}: {people: Person[]}) {
             <li key={ev.id} className={'event-item ' + ev.status}>
               <div className="event-item-head">
                 <div>
-                  <strong>{ev.name}</strong>
+                  <strong>{ev.name}</strong>{ev.kind && <span className="event-kind">{kindLabel(ev.kind)}</span>}
                   <small>{dateLabel(ev.day, {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'})} · <Clock size={12}/> {hourLabel(ev.opens_at)} – {closeHourLabel(ev.opens_at, ev.closes_at)}</small>
                 </div>
                 <span className={'event-badge ' + ev.status}>{STATUS_LABEL[ev.status]}</span>
