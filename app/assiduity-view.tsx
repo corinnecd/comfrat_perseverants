@@ -11,7 +11,7 @@ import {downloadTablePdf, pdfFileName} from './pdf-export';
 import {downloadCsv, escapeHtml, openPrintWindow} from './print-window';
 
 type OnlineEvent = {id: string; kind: string; day: string; attendees: string[]};
-const MEDALS = ['🥇', '🥈', '🥉', '🎖️', '🎖️'];
+const MEDALS = ['🥇', '🥈', '🥉'];
 const CONFETTI = ['#e5b54a', '#001b35', '#d9743a', '#4a9d6e', '#c9a2e0', '#e5b54a', '#4f7fbf', '#d9743a'];
 
 /** Page « Assiduité » (responsables) : points, podium, top 10 et badges, par activité et par période. */
@@ -57,8 +57,8 @@ export default function AssiduityView({people, attendance, today}: {people: Pers
   const byId = new Map(people.map((x) => [x.id, x]));
   const scored = rows.filter((r) => r.points > 0);
   const possible = rows[0]?.possible ?? 0;
-  const podium = scored.slice(0, 5);
-  const top = scored.slice(5, 10);
+  const podium = scored.slice(0, 3);
+  const top = scored.slice(3, 10);
   const rest = rows.slice(Math.min(10, scored.length));
   const badgeMap = useMemo(() => new Map(ranked.map((x) => [x.id, badgesFor(x.id, presences, occurrences, season)])), [ranked, presences, occurrences, season]);
   const actInfo = ACTIVITIES.find((a) => a.key === activity)!;
@@ -162,10 +162,10 @@ export default function AssiduityView({people, attendance, today}: {people: Pers
             ? <div className="assiduity-empty"><span aria-hidden="true">🌱</span><p>{possible ? 'Personne n’a encore de point sur cette période.' : 'Aucune rencontre sur cette période.'}</p></div>
             : <>
               <ol className="podium">
-                {[3, 1, 0, 2, 4].map((i) => podium[i] && (
-                  <li key={podium[i].id} className={'podium-step place-' + (i + 1) + (i < 3 ? ' podium-top' : ' podium-mention')}>
+                {[1, 0, 2].map((i) => podium[i] && (
+                  <li key={podium[i].id} className={'podium-step podium-top place-' + (i + 1)}>
                     {i === 0 && <span className="podium-crown" aria-hidden="true">👑</span>}
-                    {i < 3 ? <span className="podium-medal" aria-hidden="true">{MEDALS[i]}</span> : <span className="podium-ribbon">{podium[i].rank}ᵉ place</span>}
+                    <span className="podium-medal" aria-hidden="true">{MEDALS[i]}</span>
                     <span className="podium-avatar">{initials(podium[i])}</span>
                     <strong>{name(podium[i])}</strong>
                     <span className="podium-points">{pts(podium[i].points)}<small> / {possible}</small></span>
@@ -177,7 +177,7 @@ export default function AssiduityView({people, attendance, today}: {people: Pers
                   </li>
                 ))}
               </ol>
-              {top.length > 0 && <ol className="assiduity-list" start={6}>
+              {top.length > 0 && <ol className="assiduity-list" start={4}>
                 {top.map((r) => <Row key={r.id} r={r} possible={possible} name={name(r)} since={since(r)} badges={badgeMap.get(r.id) || []} trend={trend(r)}/>)}
               </ol>}
               <p className="assiduity-legend">🌱 Premiers pas · 🔥 Série de dimanches · 🌟 Fidèle du mois · 🙏 Cœur de prière · 📖 Disciple assidu·e · 🎉 Palier de points <small>(badges de la saison · ▲▼ : places gagnées ou perdues par rapport à la période précédente · à égalité de points, celui qui a le plus de présences depuis le début passe devant ; si c’est encore égal : ex æquo)</small></p>
