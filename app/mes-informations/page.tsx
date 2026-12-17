@@ -1,5 +1,6 @@
 'use client';
 import MyPoints from '../my-points';
+import EditCatchUp from '../edit-catch-up';
 import {useEffect, useState} from 'react';
 import {ArrowLeft, ArrowRight, Check, Pencil, X} from 'lucide-react';
 import {Dialog, DialogContent, DialogDescription, DialogTitle} from '@/components/ui/dialog';
@@ -14,6 +15,7 @@ type Match = {first: string; last: string; phoneEnd: string; emailHint?: string}
  */
 export default function MesInformationsPage() {
   const [state, setState] = useState<'loading' | 'find' | 'edit' | 'saved'>('loading');
+  const [pointsKey, setPointsKey] = useState(0);
   const [who, setWho] = useState('');
   const [token, setToken] = useState('');
   const [first, setFirst] = useState(''), [last, setLast] = useState(''), [email, setEmail] = useState('');
@@ -87,11 +89,12 @@ export default function MesInformationsPage() {
         {state === 'saved' && <>
           <h1>Merci {who} !</h1>
           <p className="children-notice" role="status"><Check size={16}/> Vos informations sont enregistrées.</p>
+          <EditCatchUp token={token || undefined} onDone={() => setPointsKey((k) => k + 1)}/>
           <div className="my-info-actions">
             <button type="button" className="secondary" onClick={() => setState('edit')}><Pencil size={16}/> Modifier à nouveau</button>
             <a className="primary" href="/">Retour à l’accueil</a>
           </div>
-          <MyPoints token={token || undefined}/>
+          <MyPoints token={token || undefined} refreshKey={pointsKey}/>
         </>}
       </section>
 
