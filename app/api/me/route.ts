@@ -2,6 +2,7 @@ import {db, isUniqueViolation} from '../../../db/raw';
 import {parseCookie} from '../../checkin-session';
 import {ensurePersonDetails} from '../../person-details-store';
 import {parsePersonDetails, parseVehicle} from '../../person-details';
+import {createEditGrant, hasEditGrant} from '../../edit-grant';
 
 export const dynamic = 'force-dynamic';
 const json = (data: unknown, status = 200) => Response.json(data, {status, headers: {'Cache-Control': 'no-store'}});
@@ -22,8 +23,12 @@ async function me(req: Request, token?: unknown): Promise<Me | null> {
 
 export async function GET(req: Request) {
   try {
-    const person = await me(req, new URL(req.url).searchParams.get('token'));
+    const url = new URL(req.url);
+    const person = await me(req, url.searchParams.get('token'));
     if (!person) return json({error: 'Votre fiche n’a pas été retrouvée. Scannez votre QR personnel.'}, 401);
+    // Sans confirmation récente de l'e-mail : seulement le prénom (et la réponse « véhiculé·e »).
+    if (url.searchParams.get('full') !== '1') return json({person: {first: person.first, vehicle: person.vehicle}});
+    if (!(await hasEditGrant(req, person.id))) return json({needsEmail: true, first: person.first}, 403);
     const {first, last, email, phone, city, department, birthday_day, birthday_month, birthday_year, age_range, vehicle, serves, service_department, followed_by} = person;
     return json({person: {first, last, email, phone, city, department, birthday_day, birthday_month, birthday_year, age_range, vehicle, serves, service_department, followed_by}});
   } catch (e) {
@@ -38,6 +43,12 @@ export async function POST(req: Request) {
     const b = (await req.json()) as Record<string, unknown>;
     const person = await me(req, b.token);
     if (!person) return json({error: 'Votre fiche n’a pas été retrouvée. Scannez votre QR personnel.'}, 401);
+    // Confirmation de l'e-mail avant toute modification de la fiche (valable 15 minutes).
+    if (b.action === 'verify') {
+      const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
+      if (!email || email !== (person.email || '').trim().toLowerCase()) return json({error: 'Cet e-mail ne correspond pas à votre fiche.'}, 403);
+      return Response.json({ok: true}, {headers: {'Cache-Control': 'no-store', 'Set-Cookie': await createEditGrant(person.id, req)}});
+    }
     // Réponse rapide (« Véhiculé(e) ») sans ressaisir toute la fiche
     if (b.action === 'vehicle') {
       let vehicle;
@@ -46,6 +57,7 @@ export async function POST(req: Request) {
       await db().prepare('INSERT INTO person_details(person,vehicle) VALUES(?,?) ON CONFLICT(person) DO UPDATE SET vehicle=excluded.vehicle').bind(person.id, vehicle).run();
       return json({ok: true, vehicle});
     }
+    if (!(await hasEditGrant(req, person.id))) return json({error: 'Pour modifier votre fiche, confirmez d’abord votre e-mail.', needsEmail: true}, 403);
     for (const key of ['first', 'last', 'email', 'phone', 'city', 'department']) {
       if (typeof b[key] !== 'string' || !(b[key] as string).trim() || (b[key] as string).length > 200) return json({error: 'Veuillez compléter tous les champs.'}, 400);
     }

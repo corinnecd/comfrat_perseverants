@@ -15,6 +15,8 @@ export const SCHEMA: string[] = [
   "CREATE TABLE IF NOT EXISTS checkin_feedback (\n  person              TEXT NOT NULL REFERENCES people (id),\n  day                 TEXT NOT NULL,\n  prayer_requested    INTEGER NOT NULL DEFAULT 0,\n  prayer_text         TEXT NOT NULL DEFAULT '',\n  testimony_requested INTEGER NOT NULL DEFAULT 0,\n  testimony_text      TEXT NOT NULL DEFAULT '',\n  created             TEXT NOT NULL,\n  PRIMARY KEY (person, day)\n)",
   "CREATE TABLE IF NOT EXISTS feedback_access_sessions (\n  token_hash TEXT PRIMARY KEY NOT NULL,\n  expires_at TEXT NOT NULL,\n  created_at TEXT NOT NULL\n)",
   "CREATE TABLE IF NOT EXISTS feedback_access_attempts (\n  ip_hash      TEXT PRIMARY KEY NOT NULL,\n  window_start TEXT NOT NULL,\n  attempts     INTEGER NOT NULL DEFAULT 0\n)",
+  // « Modifier mes informations » : confirmation par e-mail valable 15 minutes sur l'appareil.
+  "CREATE TABLE IF NOT EXISTS edit_grants (\n  id      TEXT PRIMARY KEY NOT NULL,\n  person  TEXT NOT NULL,\n  expires TEXT NOT NULL\n)",
   "CREATE TABLE IF NOT EXISTS team_access_sessions (\n  token_hash TEXT PRIMARY KEY NOT NULL,\n  expires_at TEXT NOT NULL,\n  created_at TEXT NOT NULL\n)",
   "CREATE TABLE IF NOT EXISTS team_access_attempts (\n  ip_hash      TEXT PRIMARY KEY NOT NULL,\n  window_start TEXT NOT NULL,\n  attempts     INTEGER NOT NULL DEFAULT 0\n)",
   "CREATE TABLE IF NOT EXISTS person_parents (\n  child   TEXT NOT NULL REFERENCES people (id),\n  parent  TEXT NOT NULL REFERENCES people (id),\n  created TEXT NOT NULL,\n  PRIMARY KEY (child, parent)\n)",

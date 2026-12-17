@@ -16,12 +16,16 @@ export default function SelfEdit({token, onSaved, autoOpen = false}: {token: str
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
+  // Confirmation de l'e-mail (redemandée après 15 minutes) : action à reprendre une fois confirmé.
+  const [askEmail, setAskEmail] = useState<null | 'open' | 'save'>(null);
+  const [email, setEmail] = useState('');
 
   async function open() {
     setBusy(true); setError(''); setSaved(false);
     try {
-      const r = await fetch('/api/me' + (token ? '?token=' + encodeURIComponent(token) : ''), {cache: 'no-store'});
-      const b = (await r.json()) as {person?: Record<string, string | number | null>; error?: string};
+      const r = await fetch('/api/me?full=1' + (token ? '&token=' + encodeURIComponent(token) : ''), {cache: 'no-store'});
+      const b = (await r.json()) as {person?: Record<string, string | number | null>; error?: string; needsEmail?: boolean};
+      if (b.needsEmail) { setAskEmail('open'); return; }
       if (!r.ok || !b.person) throw Error(b.error || 'Fiche introuvable.');
       const p = b.person;
       setValues({first: String(p.first ?? ''), last: String(p.last ?? ''), email: String(p.email ?? ''), phone: String(p.phone ?? ''), city: String(p.city ?? ''), department: String(p.department ?? ''), birthday_day: p.birthday_day ? String(p.birthday_day) : '', birthday_month: p.birthday_month ? String(p.birthday_month) : '', birthday_year: p.birthday_year ? String(p.birthday_year) : '', age_range: p.age_range ? String(p.age_range) : '', vehicle: p.vehicle ? String(p.vehicle) : '', serves: p.serves ? String(p.serves) : '', service_department: p.service_department ? String(p.service_department) : '', followed_by: p.followed_by ? String(p.followed_by) : ''});
@@ -30,7 +34,19 @@ export default function SelfEdit({token, onSaved, autoOpen = false}: {token: str
 
   // Page « Mes informations » : le formulaire s'ouvre directement.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (autoOpen) void open(); }, [autoOpen]);
+  useEffect(() => { if (!autoOpen) return; const t = setTimeout(() => void open(), 0); return () => clearTimeout(t); }, [autoOpen]);
+
+  async function verify(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setError('');
+    try {
+      const r = await fetch('/api/me', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({token, action: 'verify', email})});
+      const b = (await r.json()) as {error?: string};
+      if (!r.ok) throw Error(b.error || 'Vérification impossible.');
+      const next = askEmail; setAskEmail(null); setEmail('');
+      if (next === 'open') await open();
+    } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
+  }
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -38,7 +54,8 @@ export default function SelfEdit({token, onSaved, autoOpen = false}: {token: str
     setBusy(true); setError('');
     try {
       const r = await fetch('/api/me', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({token, ...values})});
-      const b = (await r.json()) as {error?: string};
+      const b = (await r.json()) as {error?: string; needsEmail?: boolean};
+      if (b.needsEmail) { setAskEmail('save'); return; }
       if (!r.ok) throw Error(b.error || 'Enregistrement impossible.');
       setSaved(true); setValues(null); onSaved?.(values.first);
     } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
@@ -46,6 +63,18 @@ export default function SelfEdit({token, onSaved, autoOpen = false}: {token: str
 
   const set = (k: keyof Fields) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setValues((v) => (v ? {...v, [k]: e.target.value} : v));
   const fields: [keyof Fields, string, string, string?][] = [['first', 'Prénom', 'text', 'given-name'], ['last', 'Nom', 'text', 'family-name'], ['email', 'E-mail', 'email', 'email'], ['phone', 'Téléphone', 'tel', 'tel'], ['city', 'Ville', 'text'], ['department', 'Code postal', 'text', 'postal-code']];
+
+  const emailPrompt = askEmail && (
+    <form className="registration-form self-edit-verify" onSubmit={verify}>
+      <h2><Pencil size={18}/> Confirmez votre e-mail</h2>
+      <p className="children-intro">{askEmail === 'save' ? 'Par sécurité, confirmez de nouveau votre e-mail pour enregistrer (au-delà de 15 minutes).' : 'Par sécurité, confirmez l’e-mail de votre fiche avant de la modifier. Vous ne le redonnerez pas pendant 15 minutes.'}</p>
+      <label>E-mail donné à l’inscription<input required type="email" maxLength={200} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)}/></label>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <button className="primary" disabled={busy}><Check size={16}/> {busy ? 'Vérification…' : askEmail === 'save' ? 'Confirmer, puis enregistrer à nouveau' : 'Confirmer'}</button>
+      <button type="button" className="text-link" onClick={() => { setAskEmail(null); setError(''); }}>Annuler</button>
+    </form>
+  );
+  if (askEmail === 'open') return emailPrompt;
 
   if (!values) return (
     <div className="self-edit">
@@ -56,6 +85,7 @@ export default function SelfEdit({token, onSaved, autoOpen = false}: {token: str
   );
 
   return (
+    <>{askEmail === 'save' && emailPrompt}
     <form className="registration-form self-edit-form" onSubmit={save}>
       <h2><Pencil size={18}/> Mes informations</h2>
       <p className="children-intro">Corrigez ce qui a changé. Ces informations restent visibles uniquement par vous et par les responsables.</p>
@@ -78,6 +108,6 @@ export default function SelfEdit({token, onSaved, autoOpen = false}: {token: str
         <button className="primary" disabled={busy}><Check size={16}/> {busy ? 'Enregistrement…' : 'Enregistrer'}</button>
         <button type="button" className="secondary" disabled={busy} onClick={() => setValues(null)}>Annuler</button>
       </div>
-    </form>
+    </form></>
   );
 }

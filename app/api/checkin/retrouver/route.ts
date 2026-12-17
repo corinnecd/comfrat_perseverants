@@ -1,5 +1,6 @@
 import {db} from '../../../../db/raw';
 import {parseCookie, personCookie} from '../../../checkin-session';
+import {createEditGrant} from '../../../edit-grant';
 
 export const dynamic = 'force-dynamic';
 const json = (data: unknown, status = 200, headers: Record<string, string> = {}) => Response.json(data, {status, headers: {'Cache-Control': 'no-store', ...headers}});
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
     const last = typeof b.last === 'string' ? norm(b.last) : '';
     const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
     if (!first || !last || first.length > 200 || last.length > 200) return json({error: 'Indiquez votre prénom et votre nom.'}, 400);
-    const rows = await db().prepare("SELECT first,last,email,phone,token,to_complete FROM people WHERE status<>'Enfant'").all<{first: string; last: string; email: string; phone: string; token: string; to_complete: string | null}>();
+    const rows = await db().prepare("SELECT id,first,last,email,phone,token,to_complete FROM people WHERE status<>'Enfant'").all<{id: string; first: string; last: string; email: string; phone: string; token: string; to_complete: string | null}>();
     if (forEdit && !email) return json({error: 'Indiquez aussi votre e-mail.'}, 400);
     let found = rows.results.filter((p) => norm(p.first) === first && norm(p.last) === last);
     if ((found.length > 1 || forEdit) && email) found = found.filter((p) => (p.email || '').trim().toLowerCase() === email);
@@ -42,7 +43,11 @@ export async function POST(req: Request) {
     // la présence est enregistrée avec le jeton renvoyé, sans toucher au cookie.
     const existing = parseCookie(req, 'comfrat_person');
     const keepDevice = !!existing && existing !== p.token;
-    return json({first: p.first, token: p.token, helped: keepDevice}, 200, keepDevice ? {} : {'Set-Cookie': personCookie(p.token, req)});
+    const cookies = new Headers({'Cache-Control': 'no-store'});
+    if (!keepDevice) cookies.append('Set-Cookie', personCookie(p.token, req));
+    // « Mes informations » : l'e-mail vient d'être vérifié, la modification est autorisée 15 minutes.
+    if (forEdit) cookies.append('Set-Cookie', await createEditGrant(p.id, req));
+    return Response.json({first: p.first, token: p.token, helped: keepDevice}, {status: 200, headers: cookies});
   } catch (e) {
     console.error(e);
     return json({error: 'Service indisponible. Réessayez dans un instant.'}, 503);
