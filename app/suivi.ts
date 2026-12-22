@@ -47,7 +47,7 @@ const PCNC: Question = {id: 'pcnc', short: 'Formations PCNC', label: 'Est-elle i
 // Questions propres au bilan J90 (second fichier de la direction).
 const FI: Question = {id: 'fi', short: 'A rejoint une FI', label: 'L’âme a-t-elle rejoint une FI (famille d’impact) ?', options: ['Oui', 'Non', 'Ne souhaite pas rejoindre une FI']};
 const PCNC_DONE: Question = {id: 'pcnc_fait', short: 'A fait le PCNC', label: 'L’âme a-t-elle fait le PCNC ?', options: ['Oui', 'Non', 'Avait déjà fait et terminé le PCNC']};
-const STAR: Question = {id: 'star', short: 'Est désormais S.T.A.R', label: 'L’âme est-elle désormais S.T.A.R ?', options: ['Oui', 'Non', 'Ne souhaite pas servir pour le moment']};
+const STAR: Question = {id: 'star', short: 'S.T.A.R au sein d’ICC', label: 'L’âme est-elle désormais S.T.A.R au sein d’ICC ?', options: ['Oui', 'Non', 'Ne souhaite pas servir pour le moment']};
 const NOTE: Question = {id: 'observation', short: 'Observation', label: 'Observation ou commentaire', options: [], text: true, help: 'Facultatif. Note seulement ce qui est utile au suivi.'};
 export const BAPTISM_WHEN: Question = {id: 'bapteme_quand', short: 'Moment du baptême', label: 'Quand a-t-elle été baptisée ?', options: ['Depuis son arrivée', 'Était déjà baptisé·e']};
 export const BAPTISM: Question = {id: 'bapteme', short: 'Baptême par les eaux', label: 'Est-elle passée par les eaux du baptême ?', options: YES_NO};
