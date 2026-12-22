@@ -1,4 +1,4 @@
-import {activate, activatedPiliers, closeSession, currentPilier, inviteOwner, login} from '../../suivi-access';
+import {activate, activatedPiliers, closeSession, currentPilier, inviteOwner, login, renewSession} from '../../suivi-access';
 import {SuiviError, fileAction, loadFiles} from '../../suivi-store';
 
 export const dynamic = 'force-dynamic';
@@ -14,7 +14,8 @@ export async function GET(req: Request) {
   try {
     const pilier = await currentPilier(req);
     if (!pilier) return json({pilier: null, names: await activatedPiliers()});
-    return json({pilier, ...(await loadFiles({pilier}))});
+    const [data, renewed] = await Promise.all([loadFiles({pilier}), renewSession(req)]);
+    return json({pilier, ...data}, 200, {'Set-Cookie': renewed});
   } catch (e) { return failure(e); }
 }
 

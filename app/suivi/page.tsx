@@ -63,7 +63,7 @@ export default function SuiviPage() {
           <label>Mon numéro WhatsApp<input type="tel" autoComplete="tel" required maxLength={40} placeholder="06 00 00 00 00" value={phone} onChange={(e) => setPhone(e.target.value)}/></label>
           {codeInput('Je choisis mon code à 6 chiffres', 'new-password')}
           {error && <p className="form-error" role="alert">{error}</p>}
-          <button className="primary" disabled={busy}>{busy ? 'Enregistrement…' : 'Ouvrir mes suivis'} <ArrowRight size={16}/></button><small>Ce téléphone sera reconnu pendant 30 jours.</small>
+          <button className="primary" disabled={busy}>{busy ? 'Enregistrement…' : 'Ouvrir mes suivis'} <ArrowRight size={16}/></button><small>Ensuite, reviens toujours sur {location.host}/suivi. Garde cette adresse en favori : ton téléphone sera reconnu.</small>
         </form></> : <><h1>Mes suivis</h1><p className="access-intro">Espace réservé aux piliers qui accompagnent des NA et NC.</p>
         {state.names.length ? <form className="feedback-code-form suivi-access" onSubmit={(e) => void enter(e, {action: 'login', name, code})}>
           <label>Je suis<select required value={name} onChange={(e) => setName(e.target.value)}><option value="">Choisir mon nom…</option>{state.names.map((n) => <option key={n}>{n}</option>)}</select></label>

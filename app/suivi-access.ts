@@ -6,10 +6,10 @@ import {SuiviError} from './suivi-store';
 import {waNumber} from './suivi';
 
 /**
- * Accès personnel des piliers : invitation à usage unique (7 jours), puis code à 6 chiffres.
- * L'appareil reste reconnu 30 jours. Seules des empreintes (jamais les codes) sont enregistrées.
+ * Accès personnel des piliers : invitation à usage unique (30 jours), puis code à 6 chiffres.
+ * L'appareil reste reconnu 30 jours après la dernière visite. Seules des empreintes (jamais les codes) sont enregistrées.
  */
-const COOKIE = 'comfrat_suivi', DAYS = 30, INVITE_DAYS = 7, MAX_ATTEMPTS = 10, WINDOW_MINUTES = 15;
+const COOKIE = 'comfrat_suivi', DAYS = 30, INVITE_DAYS = 30, MAX_ATTEMPTS = 10, WINDOW_MINUTES = 15;
 const inDays = (n: number) => new Date(Date.now() + n * 86400000).toISOString();
 const cookie = (req: Request, token: string, maxAge: number) => `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${new URL(req.url).protocol === 'https:' ? '; Secure' : ''}`;
 
@@ -18,6 +18,12 @@ export async function currentPilier(req: Request) {
   if (!token) return null;
   const row = await db().prepare('SELECT pilier,expires_at FROM suivi_sessions WHERE token_hash=?').bind(await digest(token)).first<{pilier: string; expires_at: string}>();
   return row && row.expires_at > new Date().toISOString() && REFERENTS.includes(row.pilier) ? row.pilier : null;
+}
+/** Repousse l'échéance à 30 jours à chaque visite (une écriture par jour au plus). Ne recrée jamais une session fermée ou retirée. */
+export async function renewSession(req: Request) {
+  const token = parseCookie(req, COOKIE)!;
+  await db().prepare('UPDATE suivi_sessions SET expires_at=? WHERE token_hash=? AND expires_at>? AND expires_at<?').bind(inDays(DAYS), await digest(token), new Date().toISOString(), inDays(DAYS - 1)).run();
+  return cookie(req, token, DAYS * 86400);
 }
 async function openSession(req: Request, pilier: string) {
   const token = crypto.randomUUID() + crypto.randomUUID();
