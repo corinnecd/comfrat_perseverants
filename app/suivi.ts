@@ -26,14 +26,15 @@ export const STEPS: {key: StepKey; days: number; title: string}[] = [
 export const isStep = (v: unknown): v is StepKey => STEPS.some((s) => s.key === v);
 
 export type Answers = Record<string, string | string[]>;
-export type Question = {id: string; label: string; short: string; options: string[]; multi?: boolean; help?: string; detail?: {when: string; id: string; label: string}};
+export type Question = {id: string; label: string; short: string; options: string[]; multi?: boolean; text?: boolean; optional?: boolean; help?: string; detail?: {when: string; id: string; label: string}};
 
 const YES_NO = ['Oui', 'Non'];
-const NO_REPLY = ['Ne répond pas', 'Ne répond pas ou plus'];
-const STOP = ['De passage', 'Ne souhaite pas être recontacté·e', 'Ne souhaite plus être contacté·e', 'Transféré·e à une autre famille'];
-const statusQuestion = (when: string): Question => ({
+const AEF = 'Dirigé·e à AEF (Ados en Feu)';
+const NO_REPLY = ['Ne répond pas', 'Ne répond pas ou plus', 'Ne répond plus', 'N’a jamais répondu'];
+const STOP = ['De passage', 'Ne souhaite pas être recontacté·e', 'Ne souhaite plus être contacté·e', 'Transféré·e à une autre famille', AEF];
+const statusQuestion = (when: string, options?: string[]): Question => ({
   id: 'statut', short: 'Statut', label: `Où en est l’accompagnement après ${when} ?`,
-  options: ['Accompagnement en cours', 'A été connecté·e à EJP (Église des jeunes prodiges)', 'Ne répond pas ou plus', 'Ne souhaite plus être contacté·e', 'Transféré·e à une autre famille'],
+  options: options || ['Accompagnement en cours', 'A été connecté·e à EJP (Église des jeunes prodiges)', 'Ne répond pas ou plus', 'Ne souhaite plus être contacté·e', 'Transféré·e à une autre famille'],
   detail: {when: 'Transféré·e à une autre famille', id: 'famille_nom', label: 'Vers quelle famille ?'},
 });
 const NEED: Question = {
@@ -43,6 +44,12 @@ const NEED: Question = {
 };
 const FAMILY_Q: Question = {id: 'famille', short: 'A intégré la famille', label: 'L’âme a-t-elle intégré la famille ?', options: YES_NO};
 const PCNC: Question = {id: 'pcnc', short: 'Formations PCNC', label: 'Est-elle inscrite aux formations PCNC ?', multi: true, options: ['ACB (Au cœur de la Bible)', '001', '101', '201', 'Non', 'En cours', 'A déjà terminé le parcours PCNC']};
+// Questions propres au bilan J90 (second fichier de la direction).
+const FI: Question = {id: 'fi', short: 'A rejoint une FI', label: 'L’âme a-t-elle rejoint une FI (famille d’impact) ?', options: ['Oui', 'Non', 'Ne souhaite pas rejoindre une FI']};
+const PCNC_DONE: Question = {id: 'pcnc_fait', short: 'A fait le PCNC', label: 'L’âme a-t-elle fait le PCNC ?', options: ['Oui', 'Non', 'Avait déjà fait et terminé le PCNC']};
+const STAR: Question = {id: 'star', short: 'Est désormais S.T.A.R', label: 'L’âme est-elle désormais S.T.A.R ?', options: ['Oui', 'Non', 'Ne souhaite pas servir pour le moment']};
+const NOTE: Question = {id: 'observation', short: 'Observation', label: 'Observation ou commentaire', options: [], text: true, help: 'Facultatif. Note seulement ce qui est utile au suivi.'};
+export const BAPTISM_WHEN: Question = {id: 'bapteme_quand', short: 'Moment du baptême', label: 'Quand a-t-elle été baptisée ?', options: ['Depuis son arrivée', 'Était déjà baptisé·e']};
 export const BAPTISM: Question = {id: 'bapteme', short: 'Baptême par les eaux', label: 'Est-elle passée par les eaux du baptême ?', options: YES_NO};
 export const BAPTISM_ICC: Question = {id: 'bapteme_icc', short: 'Baptême reçu à ICC', label: 'Ce baptême a-t-il été reçu à ICC ?', options: YES_NO};
 
@@ -50,7 +57,7 @@ const OWN: Record<StepKey, Question[]> = {
   J7: [{id: 'statut', short: 'Statut', label: 'Où en est l’accompagnement après 7 jours ?', options: ['Accompagnement débuté', 'Souhaite être connecté·e à EJP (Église des jeunes prodiges)', 'De passage', 'Ne répond pas', 'Ne souhaite pas être recontacté·e']}, NEED],
   J30: [statusQuestion('1 mois'), FAMILY_Q, PCNC],
   J60: [statusQuestion('2 mois'), PCNC, {id: 'comfrat', short: 'Participe aux Com’Frat', label: 'Participe-t-elle aux Com’Frat de la famille ?', options: YES_NO}],
-  J90: [statusQuestion('3 mois'), PCNC, {id: 'evenements', short: 'Participe aux événements', label: 'Participe-t-elle aux événements de la famille ?', options: YES_NO}, BAPTISM],
+  J90: [statusQuestion('3 mois', ['Accompagnement en cours, en contact régulier', 'A été connecté·e à EJP (Église des jeunes prodiges)', AEF, 'Ne répond plus', 'N’a jamais répondu', 'Ne souhaite plus être contacté·e', 'De passage', 'Transféré·e à une autre famille']), FAMILY_Q, {id: 'evenements', short: 'Participe aux événements', label: 'Participe-t-elle aux événements de la famille ?', options: YES_NO}, FI, PCNC, PCNC_DONE, BAPTISM, STAR, NOTE],
 };
 
 export function addDays(day: string, n: number) {
@@ -103,10 +110,25 @@ export function questionsFor(j: Journey, key: StepKey): Question[] {
   if (index > 0 && j.steps[index].state !== 'non_renseigne' && earlier.every((s) => s.state === 'non_renseigne')) {
     const help = 'Question ajoutée, car les étapes précédentes n’ont pas été renseignées.';
     const extra: Question[] = [{...NEED, help}];
-    if (earlier.some((s) => s.key === 'J30')) extra.push({...FAMILY_Q, help});
+    if (key !== 'J90' && earlier.some((s) => s.key === 'J30')) extra.push({...FAMILY_Q, help});
     own.splice(1, 0, ...extra);
   }
+  // Questions du bilan proposées dès J7, sans obligation : la réponse est ensuite reprise jusqu'à J90.
+  if (key !== 'J90') own.push(...OWN.J90.filter((q) => q.id !== 'statut' && q !== PCNC && !own.some((o) => o.id === q.id)).map((q) => ({...q, optional: true})));
   return own;
+}
+
+/** Réponses de départ d'une étape : celles déjà données plus tôt aux questions du bilan (jamais le statut ni le commentaire). */
+export function carriedAnswers(f: SuiviFile, key: StepKey): Answers {
+  const out: Answers = {}, asked = questionsFor(f.journey, key);
+  for (const s of f.journey.steps) {
+    if (s.key === key) break;
+    for (const q of asked) if (q.id !== 'statut' && !q.text && OWN.J90.some((o) => o.id === q.id) && s.done?.answers[q.id]) out[q.id] = s.done.answers[q.id];
+    if (s.done?.answers.bapteme_quand) out.bapteme_quand = s.done.answers.bapteme_quand;
+  }
+  // Le baptême peut aussi avoir été renseigné ou corrigé dans « Spirituel ».
+  if (f.bapteme) { out.bapteme = f.bapteme; if (f.bapteme_date) out.bapteme_date = f.bapteme_date; if (f.bapteme_icc) out.bapteme_icc = f.bapteme_icc; }
+  return out;
 }
 
 export const isStop = (a: Answers) => STOP.includes(String(a.statut || ''));
@@ -114,14 +136,20 @@ export const isStop = (a: Answers) => STOP.includes(String(a.statut || ''));
 export const statusOnly = (a: Answers) => isStop(a) || NO_REPLY.includes(String(a.statut || ''));
 
 /** Vérifie les réponses et ne garde que ce qui est attendu. Lève une erreur lisible sinon. */
-export function cleanAnswers(questions: Question[], raw: unknown): Answers {
+export function cleanAnswers(questions: Question[], raw: unknown, arrival = ''): Answers {
   const input = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const out: Answers = {};
   for (const q of questions) {
     const v = input[q.id];
+    if (q.text) {
+      const text = typeof v === 'string' ? v.trim() : '';
+      if (text.length > 1000) throw Error('Le commentaire est trop long (1 000 caractères au maximum).');
+      if (text) out[q.id] = text;
+      continue;
+    }
     const list = (Array.isArray(v) ? v : v === undefined || v === null || v === '' ? [] : [v]).filter((x): x is string => typeof x === 'string');
     if (list.some((x) => !q.options.includes(x)) || (!q.multi && list.length > 1)) throw Error('Une réponse n’est pas valide. Rechargez la page et réessayez.');
-    if (!list.length) { if (statusOnly(out) || (q.id !== 'statut' && !out.statut)) continue; throw Error(`Il manque une réponse : « ${q.label} »`); }
+    if (!list.length) { if (q.optional || statusOnly(out) || (q.id !== 'statut' && !out.statut)) continue; throw Error(`Il manque une réponse : « ${q.label} »`); }
     if (q.multi && list.includes('Non') && list.length > 1) throw Error('« Non » ne peut pas être coché avec une autre formation.');
     out[q.id] = q.multi ? [...new Set(list)] : list[0];
     if (q.detail && list.includes(q.detail.when)) {
@@ -133,6 +161,11 @@ export function cleanAnswers(questions: Question[], raw: unknown): Answers {
     if (q.id === 'bapteme' && list[0] === 'Oui') {
       const date = input.bapteme_date, icc = input.bapteme_icc;
       if (date) { if (!isDay(date) || date > parisDay()) throw Error('La date du baptême n’est pas valide.'); out.bapteme_date = date; }
+      // Moment du baptême : déduit de la date si elle est connue, sinon demandé au bilan J90.
+      {
+        const when = out.bapteme_date && arrival ? BAPTISM_WHEN.options[out.bapteme_date >= arrival ? 0 : 1] : String(input.bapteme_quand || '');
+        if (BAPTISM_WHEN.options.includes(when)) out.bapteme_quand = when; else if (!q.optional && !statusOnly(out)) throw Error('Indique la date du baptême, ou si la personne était déjà baptisée à son arrivée.');
+      }
       if (icc) { if (!YES_NO.includes(String(icc))) throw Error('Une réponse n’est pas valide.'); out.bapteme_icc = String(icc); }
     }
   }
@@ -150,9 +183,9 @@ export function answerLines(a: Answers): [string, string][] {
     const detail = q.detail && a[q.detail.id] ? ` (${a[q.detail.id]})` : '';
     lines.push([q.short, (Array.isArray(v) ? v.join(', ') : v) + detail]);
   };
-  [statusQuestion(''), NEED, FAMILY_Q, PCNC, OWN.J60[2], OWN.J90[2], BAPTISM].forEach(add);
+  [statusQuestion(''), NEED, FAMILY_Q, OWN.J60[2], OWN.J90[2], FI, PCNC, PCNC_DONE, BAPTISM, BAPTISM_WHEN].forEach(add);
   if (a.bapteme_date) lines.push(['Date du baptême', frDay(String(a.bapteme_date))]);
-  add(BAPTISM_ICC);
+  [BAPTISM_ICC, STAR, NOTE].forEach(add);
   return lines;
 }
 
@@ -182,8 +215,10 @@ export function cleanPersonFields(raw: Record<string, unknown>) {
 
 /** Texte à recopier dans le formulaire ICC. */
 export function copyText(f: SuiviFile, key: StepKey) {
-  const s = f.journey.steps.find((x) => x.key === key);
-  return [`${f.first} ${f.last} (${f.status}), arrivé·e à ICC le ${frDay(f.arrival)}`, `Famille : ${FAMILY}`, `${key} rempli par ${s?.done?.done_by || f.pilier || ''}`, ...answerLines(s?.done?.answers || {}).map(([l, v]) => `${l} : ${v}`)].join('\n');
+  const s = f.journey.steps.find((x) => x.key === key), a = {...(s?.done?.answers || {})};
+  // Dans le fichier de la direction, « de passage », « dirigé à AEF » ou « autre famille » est répété à chaque question.
+  if (key === 'J90' && ['De passage', AEF, 'Transféré·e à une autre famille'].includes(String(a.statut))) for (const q of OWN.J90) if (!q.text && q !== PCNC && !a[q.id]) a[q.id] = a.statut;
+  return [`${f.first} ${f.last} (${f.status}), arrivé·e à ICC le ${frDay(f.arrival)}`, `Famille : ${FAMILY}`, `${key} rempli par ${s?.done?.done_by || f.pilier || ''}`, ...answerLines(a).map(([l, v]) => `${l} : ${v}`)].join('\n');
 }
 
 /** Numéro au format attendu par WhatsApp (indicatif 33 par défaut), ou '' si inutilisable. */

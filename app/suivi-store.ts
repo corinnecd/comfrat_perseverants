@@ -68,7 +68,7 @@ export async function fileAction(body: Record<string, unknown>, author: string, 
     if (!file.validated) throw new SuiviError('Validez d’abord le pilier de cette personne.');
     if (info.state === 'arrete') throw new SuiviError('Le parcours de cette personne est arrêté.', 409);
     if (info.state === 'a_venir') throw new SuiviError('Cette étape s’ouvre 7 jours avant son échéance.', 409);
-    const answers = guard(() => cleanAnswers(questionsFor(file.journey, key), body.answers));
+    const answers = guard(() => cleanAnswers(questionsFor(file.journey, key), body.answers, file.arrival));
     const batch = [
       d.prepare('INSERT INTO suivi_steps(person,step,answers,done_at,done_by) VALUES(?,?,?,?,?) ON CONFLICT(person,step) DO UPDATE SET answers=excluded.answers,done_at=excluded.done_at,done_by=excluded.done_by,reported=NULL').bind(file.id, key, JSON.stringify(answers), now, author),
       // Un suivi rempli vaut « A été recontacté·e » : la personne sort de la liste « À recontacter ».

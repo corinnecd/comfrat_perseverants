@@ -64,8 +64,8 @@ export default function SuiviView({onCount}: {onCount: (n: number) => void}) {
   const tally = (id: string, label: string, match: (v: string | string[]) => boolean): [string, number] => [label, answered.filter((f) => { const v = latest(f, id); return !!v && match(v); }).length];
   const is = (...o: string[]) => (v: string | string[]) => o.some((x) => (Array.isArray(v) ? v.includes(x) : v.startsWith(x)));
   const results: [string, number][] = [
-    tally('statut', 'Accompagnement débuté ou en cours', is('Accompagnement')), tally('statut', 'Orienté·e vers EJP', is('Souhaite être connecté', 'A été connecté')), tally('statut', 'Ne répond pas', is('Ne répond')), tally('statut', 'De passage, transfert ou arrêt', is('De passage', 'Ne souhaite', 'Transféré')),
-    tally('famille', 'A intégré la famille', is('Oui')), tally('pcnc', 'Inscrit·e aux formations PCNC', (v) => !v.includes('Non')), tally('comfrat', 'Participe aux Com’Frat', is('Oui')), tally('evenements', 'Participe aux événements', is('Oui')),
+    tally('statut', 'Accompagnement débuté ou en cours', is('Accompagnement')), tally('statut', 'Orienté·e vers EJP ou AEF', is('Souhaite être connecté', 'A été connecté', 'Dirigé')), tally('statut', 'Ne répond pas', is('Ne répond', 'N’a jamais')), tally('statut', 'De passage, transfert ou arrêt', is('De passage', 'Ne souhaite', 'Transféré')),
+    tally('famille', 'A intégré la famille', is('Oui')), tally('pcnc', 'Inscrit·e aux formations PCNC', (v) => !v.includes('Non')), tally('pcnc_fait', 'A fait le PCNC', is('Oui', 'Avait déjà')), tally('fi', 'A rejoint une FI', is('Oui')), tally('star', 'Est désormais S.T.A.R', is('Oui')), tally('comfrat', 'Participe aux Com’Frat', is('Oui')), tally('evenements', 'Participe aux événements', is('Oui')),
     ['Passé·e par les eaux du baptême', count(answered, (f) => f.bapteme === 'Oui')],
   ];
   const needs = [...new Set(answered.map((f) => latest(f, 'besoin')).filter((v): v is string => typeof v === 'string'))].map((n): [string, number] => [n, answered.filter((f) => latest(f, 'besoin') === n).length]).sort((a, b) => b[1] - a[1]);

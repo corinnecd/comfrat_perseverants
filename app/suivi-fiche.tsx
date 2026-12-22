@@ -2,14 +2,14 @@
 import {useState} from 'react';
 import {ArrowLeft, Check, Copy, MessageSquare, Phone} from 'lucide-react';
 import {dateLabel, parisDay} from './dates';
-import {BAPTISM, BAPTISM_ICC, CAMPUS, CIVILITIES, FAMILY, answerLines, copyText, isStep, isStop, questionsFor, statusOnly, waLink, waNumber, type Answers, type Question, type StepInfo, type StepKey, type SuiviFile} from './suivi';
+import {BAPTISM, BAPTISM_ICC, BAPTISM_WHEN, CAMPUS, CIVILITIES, FAMILY, answerLines, carriedAnswers, copyText, isStep, isStop, questionsFor, statusOnly, waLink, waNumber, type Answers, type Question, type StepInfo, type StepKey, type SuiviFile} from './suivi';
 
 type Tab = 'Accueil' | StepKey | 'Spirituel';
 export type Act = (body: Record<string, unknown>) => Promise<boolean>;
 const short = (d: string) => dateLabel(d, {day: 'numeric', month: 'short'});
 export const stepLabel = (s: StepInfo) => ({fait: 'Fait', non_renseigne: 'Non renseigné', a_venir: short(s.due), ouvert: 'Avant le ' + short(s.due), aujourdhui: 'Aujourd’hui', retard: `${s.late} jour${s.late > 1 ? 's' : ''} de retard`, arrete: 'Arrêté'})[s.state];
 
-function Choices({q, answers, set}: {q: Question; answers: Answers; set: (a: Answers) => void}) {
+function Choices({q, answers, set, askWhen = false}: {q: Question; answers: Answers; set: (a: Answers) => void; askWhen?: boolean}) {
   const v = answers[q.id], on = (o: string) => (Array.isArray(v) ? v.includes(o) : v === o);
   const pick = (o: string) => {
     if (!q.multi) return set({...answers, [q.id]: o});
@@ -17,6 +17,7 @@ function Choices({q, answers, set}: {q: Question; answers: Answers; set: (a: Ans
     // « Non » exclut les formations, et inversement.
     set({...answers, [q.id]: list.includes(o) ? list.filter((x) => x !== o) : o === 'Non' ? ['Non'] : [...list.filter((x) => x !== 'Non'), o]});
   };
+  if (q.text) return <label className="suivi-text">{q.label}<small>{q.help}</small><textarea rows={4} maxLength={1000} value={String(v || '')} onChange={(e) => set({...answers, [q.id]: e.target.value})}/></label>;
   return (
     <fieldset className="suivi-question">
       <legend>{q.label}</legend>
@@ -25,20 +26,21 @@ function Choices({q, answers, set}: {q: Question; answers: Answers; set: (a: Ans
       {q.detail && on(q.detail.when) && <label className="suivi-text">{q.detail.label}<input maxLength={200} value={String(answers[q.detail.id] || '')} onChange={(e) => set({...answers, [q.detail!.id]: e.target.value})}/></label>}
       {q.id === 'bapteme' && v === 'Oui' && <>
         <label className="suivi-text">Date du baptême (si elle est connue)<input type="date" max={parisDay()} value={String(answers.bapteme_date || '')} onChange={(e) => set({...answers, bapteme_date: e.target.value})}/></label>
+        {askWhen && !answers.bapteme_date && <><span className="suivi-sub">{BAPTISM_WHEN.label}</span>{BAPTISM_WHEN.options.map((o) => <label key={o} className={answers.bapteme_quand === o ? 'on' : ''}><input type="radio" name="bapteme_quand" checked={answers.bapteme_quand === o} onChange={() => set({...answers, bapteme_quand: o})}/>{o}</label>)}</>}
         <span className="suivi-sub">{BAPTISM_ICC.label}</span>
         {BAPTISM_ICC.options.map((o) => <label key={o} className={answers.bapteme_icc === o ? 'on' : ''}><input type="radio" name="bapteme_icc" checked={answers.bapteme_icc === o} onChange={() => set({...answers, bapteme_icc: o})}/>{o}</label>)}
       </>}
+      {q.optional && !!v?.length && <button type="button" className="text-link" onClick={() => { const next = {...answers}; for (const k of Object.keys(next)) if (k === q.id || (q.id === 'bapteme' && k.startsWith('bapteme'))) delete next[k]; set(next); }}>Effacer cette réponse</button>}
     </fieldset>
   );
 }
 
-const baptism = (f: SuiviFile): Answers => ({...(f.bapteme ? {bapteme: f.bapteme} : {}), ...(f.bapteme_date ? {bapteme_date: f.bapteme_date} : {}), ...(f.bapteme_icc ? {bapteme_icc: f.bapteme_icc} : {})});
-
 function StepForm({file, info, busy, act}: {file: SuiviFile; info: StepInfo; busy: boolean; act: Act}) {
-  const [answers, setAnswers] = useState<Answers>({...(info.key === 'J90' ? baptism(file) : {}), ...(info.done?.answers || {})});
+  const [answers, setAnswers] = useState<Answers>(info.done?.answers || carriedAnswers(file, info.key));
   const [editing, setEditing] = useState(!info.done);
   const [copied, setCopied] = useState(false);
-  const questions = questionsFor(file.journey, info.key);
+  const questions = questionsFor(file.journey, info.key), early = questions.filter((q) => q.optional && !q.text);
+  const known = early.filter((q) => answers[q.id]).length;
   if (info.state === 'arrete') return <p className="suivi-note">Le parcours est arrêté : {file.journey.closed}. Cette étape n’est plus à remplir.</p>;
   if (info.state === 'a_venir') return <p className="suivi-note">Cette étape s’ouvrira 7 jours avant le {dateLabel(info.due)}.</p>;
   if (!file.validated) return <p className="suivi-note">Validez d’abord le pilier de cette personne pour remplir son suivi.</p>;
@@ -58,7 +60,10 @@ function StepForm({file, info, busy, act}: {file: SuiviFile; info: StepInfo; bus
       void act({action: 'step', person: file.id, step: info.key, answers}).then((ok) => { if (ok) setEditing(false); });
     }}>
       {info.state === 'non_renseigne' && <p className="suivi-note">Étape antérieure à la mise en place du suivi. Tu peux la remplir si tu as l’information, mais ce n’est pas obligatoire.</p>}
-      {questions.map((q) => <Choices key={q.id} q={q.id === 'comfrat' ? {...q, help: `Présences enregistrées : ${file.comfrat.present} sur ${file.comfrat.total} Com’Frat depuis son arrivée.`} : q} answers={answers} set={setAnswers}/>)}
+      {questions.filter((q) => !q.optional).map((q) => <Choices key={q.id} q={q.id === 'comfrat' ? {...q, help: `Présences enregistrées : ${file.comfrat.present} sur ${file.comfrat.total} Com’Frat depuis son arrivée.`} : q} answers={answers} set={setAnswers} askWhen/>)}
+      {early.length > 0 && <details className="suivi-early"><summary>Questions du bilan, si tu as déjà la réponse<small>Facultatif. {known ? `${known} réponse${known > 1 ? 's' : ''} sur ${early.length}, reprise${known > 1 ? 's' : ''} jusqu’au bilan J90.` : 'Tes réponses seront reprises au bilan J90.'}</small></summary>{early.map((q) => <Choices key={q.id} q={q} answers={answers} set={setAnswers} askWhen/>)}</details>}
+      {questions.filter((q) => q.optional && q.text).map((q) => <Choices key={q.id} q={q} answers={answers} set={setAnswers}/>)}
+      {info.key === 'J90' && Object.keys(carriedAnswers(file, 'J90')).length > 0 && !info.done && <p className="suivi-hint">Les réponses déjà données aux étapes précédentes sont reprises. Vérifie qu’elles sont toujours exactes.</p>}
       {answers.statut && statusOnly(answers) && <p className="suivi-hint">Avec cette réponse, les autres questions sont facultatives.</p>}
       <button className="primary" disabled={busy}><Check size={17}/> {busy ? 'Enregistrement…' : `Enregistrer le suivi ${info.key}`}</button>
       {info.done && <button type="button" className="text-link" onClick={() => { setAnswers(info.done!.answers); setEditing(false); }}>Annuler la correction</button>}
