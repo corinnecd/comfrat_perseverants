@@ -21,7 +21,13 @@ assert.deepEqual(questionsFor(j,'J90').map(q=>q.id),['statut','pcnc','evenements
 assert.equal(states(journey('2027-01-03','2027-01-20',[],'2027-01-20')).split(',')[0],'non_renseigne');
 // Arrêt du parcours et bilan final.
 assert.equal(states(journey('2027-01-03','2027-01-03',[row('J7',{statut:'De passage'})],'2027-03-01')),'fait,arrete,arrete,arrete');
-assert.equal(journey('2026-11-08','2026-11-08',[row('J90',{statut:'Accompagnement en cours'})],'2027-02-06').closed,'Parcours terminé');
+assert.equal(journey('2026-11-08','2026-11-08',[row('J60',{statut:'Accompagnement en cours'}),row('J90',{statut:'Accompagnement en cours'})],'2027-02-06').closed,'Parcours terminé');
+// J60 oublié : le parcours reste ouvert et l'étape reste réclamée, même si J90 est rempli.
+j=journey('2026-11-08','2026-11-08',[row('J90',{statut:'Accompagnement en cours'})],'2027-02-06');
+assert.equal(j.closed,null);assert.equal(j.next.key,'J60');
+// Transfert à J60 : un J30 oublié n'est plus réclamé.
+assert.equal(states(journey('2027-01-03','2027-01-03',[row('J7',{statut:'Accompagnement débuté'}),row('J60',{statut:'Transféré·e à une autre famille'})],'2027-03-04')),'fait,arrete,fait,arrete');
+j=journey('2027-01-03','2027-01-03',[],'2027-01-10');
 // Réponses : obligatoires, sauf sans contact ; baptême obligatoire à J90.
 const q90=questionsFor(j,'J90'),base={statut:'Accompagnement en cours',pcnc:['001','101'],evenements:'Oui'};
 assert.throws(()=>cleanAnswers(q90,base),/baptême/);

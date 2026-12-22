@@ -68,7 +68,7 @@ export type Journey = {steps: StepInfo[]; closed: string | null; next: StepInfo 
 
 /**
  * État des 4 étapes. Une étape déjà échue à la mise en place du suivi (ou à la création de la fiche) n'est jamais « en retard ».
- * Le parcours s'arrête après le bilan J90, ou dès qu'une réponse y met fin (de passage, transfert…).
+ * Le parcours se termine quand le bilan J90 est rempli et qu'aucune étape ne reste en retard, ou dès qu'une réponse y met fin (de passage, transfert…).
  */
 export function journey(arrival: string, created: string, rows: StepRow[], today = parisDay()): Journey {
   const from = created > SUIVI_START ? created : SUIVI_START;
@@ -77,13 +77,17 @@ export function journey(arrival: string, created: string, rows: StepRow[], today
     const due = addDays(arrival, days), done = rows.find((r) => r.step === key), late = diffDays(today, due);
     if (done) {
       const status = String(done.answers.statut || '');
-      if (STOP.includes(status)) closed = status; else if (key === 'J90') closed = 'Parcours terminé';
+      if (STOP.includes(status)) closed = status;
       return {key, title, due, state: 'fait', late: 0, done};
     }
     if (closed) return {key, title, due, state: 'arrete', late: 0};
     if (due < from) return {key, title, due, state: 'non_renseigne', late: 0};
     return {key, title, due, late: Math.max(0, late), state: late > 0 ? 'retard' : late === 0 ? 'aujourdhui' : late >= -OPEN_BEFORE ? 'ouvert' : 'a_venir'};
   });
+  if (closed) {
+    // Parcours arrêté : une étape antérieure oubliée n'est plus réclamée.
+    for (const s of steps) if (s.state === 'retard' || s.state === 'aujourdhui' || s.state === 'ouvert') { s.state = 'arrete'; s.late = 0; }
+  } else if (steps[3].state === 'fait' && !steps.some((s) => s.state === 'retard')) closed = 'Parcours terminé';
   if (!closed && steps[3].state === 'non_renseigne') closed = 'Arrivée il y a plus de 90 jours';
   return {steps, closed, next: closed ? null : steps.find((s) => ['retard', 'aujourdhui', 'ouvert', 'a_venir'].includes(s.state)) || null};
 }
