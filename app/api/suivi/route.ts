@@ -1,0 +1,37 @@
+import {activate, activatedPiliers, closeSession, currentPilier, inviteOwner, login} from '../../suivi-access';
+import {SuiviError, fileAction, loadFiles} from '../../suivi-store';
+
+export const dynamic = 'force-dynamic';
+const json = (data: unknown, status = 200, headers: Record<string, string> = {}) => Response.json(data, {status, headers: {'Cache-Control': 'no-store', ...headers}});
+const failure = (e: unknown) => {
+  if (e instanceof SuiviError) return json({error: e.message}, e.status);
+  console.error(e);
+  return json({error: 'Service indisponible. Réessaie dans un instant.'}, 503);
+};
+
+/** Espace pilier : uniquement les NA et NC qui lui sont attribués. */
+export async function GET(req: Request) {
+  try {
+    const pilier = await currentPilier(req);
+    if (!pilier) return json({pilier: null, names: await activatedPiliers()});
+    return json({pilier, ...(await loadFiles({pilier}))});
+  } catch (e) { return failure(e); }
+}
+
+export async function POST(req: Request) {
+  try {
+    if (req.headers.get('origin') !== new URL(req.url).origin) return new Response(null, {status: 403});
+    const b = (await req.json()) as Record<string, unknown>;
+    if (b.action === 'invite') {
+      const owner = await inviteOwner(b.invite);
+      return owner ? json(owner) : json({error: 'Cette invitation n’est plus valable. Demande-en une nouvelle à un responsable.'}, 410);
+    }
+    if (b.action === 'activate') return json({ok: true}, 200, {'Set-Cookie': await activate(req, b)});
+    if (b.action === 'login') return json({ok: true}, 200, {'Set-Cookie': await login(req, b)});
+    if (b.action === 'logout') return json({ok: true}, 200, {'Set-Cookie': await closeSession(req)});
+    const pilier = await currentPilier(req);
+    if (!pilier) return json({error: 'Ta session est terminée. Entre à nouveau ton code.', signedOut: true}, 401);
+    await fileAction(b, pilier, pilier);
+    return json({ok: true, pilier, ...(await loadFiles({pilier}))});
+  } catch (e) { return failure(e); }
+}

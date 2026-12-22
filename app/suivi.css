@@ -1,0 +1,97 @@
+/* Suivi des NA et NC : espace pilier, fiche et tableau de bord. Reprend les couleurs de l'application. */
+.suivi-page{max-width:620px;margin:0 auto;min-height:100svh;padding:0 16px 40px;display:flex;flex-direction:column;gap:28px}
+.suivi-page>section{display:flex;flex-direction:column;gap:12px}
+.suivi-page h2{font-size:19px;font-weight:650}
+.suivi-hero{background:#001b35;color:#ecedf0;margin:0 -16px;padding:20px 20px 26px;display:flex;flex-direction:column;gap:12px}
+.suivi-hero>div{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.suivi-hero span{font-size:13px;font-weight:700;letter-spacing:1px;color:#ffd476}
+.suivi-hero button{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:13px;color:#ecedf0}
+.suivi-hero h1,.suivi-fiche h1{font:400 29px/1.2 Georgia,serif;color:#fff8e9;letter-spacing:0}
+.suivi-hero p{font-size:15px}
+.suivi-card{background:#fffdfa;border:1px solid #e0bb6a;border-radius:13px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.suivi-card.retard{border-color:#d98b8b}
+.suivi-card>div{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.suivi-card strong,.suivi-presence strong,.suivi-row strong{font-size:16px;font-weight:650;overflow-wrap:anywhere}
+.suivi-card small{display:block;font-size:14px;color:#596879;margin-top:5px}
+.suivi-card b{font-size:13px;white-space:nowrap;border-radius:6px;padding:6px 9px;color:#7d500a;background:#fbf0d6}
+.suivi-card.retard b{color:#9c2f33;background:#faeded}
+.suivi-card .primary{min-height:48px;font-size:15px}
+.suivi-list{background:#fffdfa;border:1px solid #e7dccb;border-radius:13px;overflow:hidden}
+.suivi-presence{padding:14px 16px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid #efe5d7}
+.suivi-list>:last-child{border-bottom:0}
+.suivi-presence>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.suivi-presence small,.suivi-row small{font-size:13px;color:#596879}
+.suivi-presence>div:last-child{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.suivi-presence button{min-height:46px;border:1px solid #cdbfa8;border-radius:9px;background:#fff;color:#243448;font-size:15px;font-weight:650}
+.suivi-presence button:disabled{cursor:default}
+.suivi-presence button:first-child[aria-pressed=true]{background:#246847;border-color:#246847;color:#fff;opacity:1}
+.suivi-presence button:last-child[aria-pressed=true]{background:#4a5866;border-color:#4a5866;color:#fff}
+.suivi-row{width:100%;min-height:50px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;border-bottom:1px solid #efe5d7}
+.suivi-row:hover{background:#fbf0da}
+.suivi-hint{font-size:14px;color:#596879;line-height:1.5}
+.suivi-note{font-size:14px;line-height:1.5;color:#6b4708;background:#fbf0d6;border:1px solid #e0bb6a;border-radius:10px;padding:13px 14px}
+.suivi-fiche{display:flex;flex-direction:column;gap:20px;max-width:620px;width:100%}
+.suivi-fiche>header{background:#001b35;color:#ecedf0;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.suivi-fiche>header p{font-size:15px}
+.suivi-contact{display:flex;flex-wrap:wrap;gap:8px}
+.suivi-back{align-self:flex-start;min-height:44px;font-size:14px}
+.suivi-page .suivi-back{margin-top:10px}
+.suivi-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.suivi-tabs button{min-height:58px;border:1px solid #d9cbb3;border-radius:10px;background:#fffdfa;color:#243448;padding:6px 4px;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center}
+.suivi-tabs strong{font-size:15px}.suivi-tabs small{font-size:12px;text-align:center}
+.suivi-tabs .fait{border-color:#8fc0a6;color:#1d5a3c}.suivi-tabs .retard{border-color:#d98b8b;color:#9c2f33}
+.suivi-tabs button[aria-pressed=true]{background:#001b35;border-color:#001b35;color:#fff}
+.suivi-title h2{font-size:21px;font-weight:650;margin-bottom:6px}.suivi-title p{font-size:14px;color:#596879}
+.suivi-form{display:flex;flex-direction:column;gap:18px}
+.suivi-form .primary{min-height:52px;font-size:16px}
+.suivi-question{border:1px solid #e7dccb;border-radius:13px;background:#fffdfa;padding:16px;margin:0;min-width:0;display:flex;flex-direction:column;gap:4px}
+.suivi-question legend{float:left;width:100%;font-size:16px;font-weight:650;line-height:1.4}
+.suivi-question small{font-size:13px;line-height:1.45;color:#596879;padding-bottom:6px}
+.suivi-question label:not(.suivi-text){display:flex;align-items:center;gap:11px;min-height:44px;padding:4px 8px;font-size:15px;line-height:1.35;border-radius:8px;cursor:pointer}
+.suivi-question label.on{background:#fbf0d6}
+.suivi-question input[type=radio],.suivi-question input[type=checkbox],.suivi-check input{width:20px;height:20px;flex-shrink:0;accent-color:#001b35}
+.suivi-sub{font-size:14px;font-weight:650;padding:12px 0 2px}
+.suivi-text{display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:650}
+.suivi-question .suivi-text{padding-top:8px}
+.suivi-text input,.suivi-text select,.suivi-access input,.suivi-access select,.suivi-assign input,.suivi-assign select,.suivi-invite select,.suivi-board-actions select{font:400 16px Arial,Helvetica,sans-serif;color:#09243c;min-height:46px;width:100%;border:1px solid #cdbfa8;border-radius:9px;background:#fff;padding:0 12px}
+.suivi-access .suivi-code{font-size:24px;letter-spacing:8px;text-align:center}
+.suivi-done{background:#eaf4ee;border:1px solid #8fc0a6;border-radius:13px;padding:16px;display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.suivi-done>strong{display:flex;gap:8px;align-items:center;color:#1d5a3c;font-size:15px}
+.suivi-done dl,.suivi-facts{width:100%;margin:0;display:flex;flex-direction:column;gap:10px;font-size:15px}
+.suivi-done dt,.suivi-facts dt{font-size:13px;color:#4d5b69}.suivi-done dd,.suivi-facts dd{margin:3px 0 0;font-weight:600;overflow-wrap:anywhere}
+.suivi-check{display:flex;align-items:center;gap:11px;min-height:44px;font-size:15px}
+.suivi-board{display:flex;flex-direction:column;gap:20px}
+.suivi-board-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px}
+.suivi-board-head h2{font-size:24px;font-weight:650;letter-spacing:-.4px}.suivi-board-head p{font-size:15px;color:#596879;margin-top:7px}
+.suivi-board-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.suivi-board-actions label{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:650}
+.suivi-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.suivi-stats span{font-size:14px;color:#596879}.suivi-stats .stat-card>strong{font-size:28px;margin:10px 0}.suivi-stats .stat-card>small{font-size:13px;color:#596879;line-height:1.45;display:block}
+.suivi-stats .amber{color:#7d500a}.suivi-board .red{color:#9c2f33!important;font-weight:700}
+.suivi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+.suivi-grid .wide{grid-column:1/-1}
+.suivi-panel{padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.suivi-panel h3{font-size:17px;font-weight:650}.suivi-panel h4{font-size:14px;font-weight:650;margin:8px 0 0}
+.suivi-scroll{overflow-x:auto}
+.suivi-scroll table{width:100%;border-collapse:collapse;font-size:14px}
+.suivi-scroll th,.suivi-scroll td{padding:11px 10px!important;text-align:left;border-bottom:1px solid #efe5d7;white-space:nowrap}
+.suivi-scroll thead th{font-size:12px!important;color:#596879!important;letter-spacing:0;height:auto!important}
+.suivi-scroll tbody th{background:none;color:#09243c!important;font-size:14px!important;font-weight:650!important;letter-spacing:0;border-top:0}
+.suivi-scroll .text-link{font-size:14px;min-height:32px;text-decoration:underline;text-underline-offset:3px}
+.st-retard{color:#9c2f33;font-weight:650}.st-aujourdhui{color:#7d500a;font-weight:650}.st-fait{color:#1d5a3c;font-weight:650}.st-non_renseigne,.st-arrete{color:#6b7682}
+.suivi-assign{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:12px;align-items:end;border-top:1px solid #efe5d7;padding-top:14px}
+.suivi-assign small,.suivi-relance small{display:block;font-size:13px;color:#596879;margin-top:4px}
+.suivi-assign label,.suivi-invite label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:650;min-width:0}
+.suivi-change{border-top:1px solid #efe5d7;padding-top:14px}.suivi-change summary{min-height:44px;cursor:pointer;font-size:14px;font-weight:650}
+.suivi-relance{border-top:1px solid #efe5d7;padding-top:14px;display:flex;flex-direction:column;gap:12px}
+.suivi-relance>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.suivi-relance>p{background:#eaf4ee;border-radius:10px;padding:12px 14px;font-size:14px;color:#1f3d2f;overflow-wrap:anywhere}
+.primary.whatsapp{background:#1f6b46;border-color:#1f6b46}.primary.whatsapp:hover{background:#185638!important}
+.suivi-bar{display:grid;grid-template-columns:minmax(0,1fr) 34% 24px;gap:12px;align-items:center;font-size:14px}
+.suivi-bar strong{text-align:right}.suivi-bar>i{height:11px;border-radius:4px;background:#f1e5d1;overflow:hidden}.suivi-bar>i>i{display:block;height:100%;background:#001b35}.suivi-bar.need>i>i{background:#b77b23}
+.suivi-invite{display:flex;gap:10px;align-items:flex-end}.suivi-invite label{flex:1}
+.suivi-link{background:#eaf4ee;border:1px solid #8fc0a6;border-radius:10px;padding:14px;font-size:14px;display:flex;flex-direction:column;gap:8px}.suivi-link>div{display:flex;flex-wrap:wrap;gap:8px}
+.suivi-access-list{list-style:none;margin:0;padding:0;font-size:14px}.suivi-access-list li{display:flex;justify-content:space-between;align-items:center;min-height:44px;border-top:1px solid #efe5d7}
+.newcomer-box{background:#fbf0d6;border:1px solid #e0bb6a;border-radius:13px;padding:16px;display:flex;flex-direction:column;gap:14px;text-align:left}
+.newcomer-box>strong{font-size:15px;line-height:1.4}.newcomer-box>small{font-size:13px;line-height:1.5;color:#596879}
+@media(max-width:900px){.suivi-grid{grid-template-columns:minmax(0,1fr)}.suivi-assign{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.suivi-assign>div,.suivi-assign>button{grid-column:1/-1}}

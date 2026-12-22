@@ -11,6 +11,7 @@ Application mobile-first de gestion des présences et d’accueil de la Com’Fr
 - Prières et témoignages protégés par leur propre code, exportables (copie, e-mail, WhatsApp, PDF).
 - Événements ponctuels (culte du matin, service…) : QR, scan et liste de présents propres à chaque événement, à part des statistiques de la Com’Frat.
 - Exports de la liste des présents (copie, e-mail, WhatsApp, PDF, Excel) et récap des statistiques pour n’importe quelle rencontre passée.
+- Suivi des NA et NC sur 90 jours (J7, J30, J60, J90) : espace personnel des piliers sur `/suivi` (invitation, puis code à 6 chiffres), attribution validée par un responsable, tableau de bord par service, rappels par e-mail et messages WhatsApp préparés.
 
 ## Hébergement
 
@@ -27,6 +28,10 @@ Application mobile-first de gestion des présences et d’accueil de la Com’Fr
 | --- | --- |
 | `DATABASE_URL` | Chaîne de connexion Neon. Obligatoire. |
 | `COMFRAT_OWNER_SECRET` | Phrase secrète du propriétaire (16 caractères minimum), saisie sur `/connexion-proprietaire` pour créer ou modifier les codes d’accès. |
+| `SUIVI_GMAIL_USER` | Rappels du suivi : adresse Gmail dédiée à l’envoi. |
+| `SUIVI_GMAIL_APP_PASSWORD` | « Mot de passe d’application » de cette adresse (validation en deux étapes requise). |
+| `SUIVI_ALERT_EMAIL` | Seule adresse alertée après 7 jours de retard. |
+| `CRON_SECRET` | Clé aléatoire (16 caractères minimum) jointe par Vercel à la tâche quotidienne `/api/suivi/rappels`. |
 | `COMFRAT_TEST_CHECKIN_OPEN` | Essais uniquement : `1` ouvre le QR du dimanche à tout moment. À ne pas régler en production. |
 
 ## Développement local

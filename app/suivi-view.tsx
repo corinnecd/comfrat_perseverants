@@ -1,0 +1,107 @@
+'use client';
+import {useCallback, useEffect, useState} from 'react';
+import {Check, FileDown, FileSpreadsheet, MessageSquare} from 'lucide-react';
+import {dateLabel, parisDay} from './dates';
+import {downloadTablePdf, pdfFileName} from './pdf-export';
+import {downloadCsv} from './print-window';
+import {PASTEURS, PILIERS, REFERENTS} from './referents';
+import SuiviFiche, {stepLabel} from './suivi-fiche';
+import {pendingSteps, relanceText, waLink, type SuiviFile} from './suivi';
+
+type Pilier = {name: string; phone: string; active: boolean; invited: boolean | null; relanced: string | null};
+type Data = {files: SuiviFile[]; piliers: Pilier[]; meetingDay: string; today: string; reminders: boolean};
+const ALL = 'tous';
+
+function AssignRow({file, busy, onSave}: {file: SuiviFile; busy: boolean; onSave: (pilier: string, arrival: string) => void}) {
+  const [pilier, setPilier] = useState(file.pilier || (file.declared && REFERENTS.includes(file.declared) ? file.declared : ''));
+  const [arrival, setArrival] = useState(file.arrival);
+  return (
+    <form className="suivi-assign" onSubmit={(e) => { e.preventDefault(); onSave(pilier, arrival); }}>
+      <div><strong>{file.first} {file.last}</strong><small>{file.status}, {file.declared ? `a indiqué « Suivi par ${file.declared} »` : 'pas encore suivi·e'}</small></div>
+      <label>Arrivée à ICC<input type="date" required max={parisDay()} value={arrival} onChange={(e) => setArrival(e.target.value)}/></label>
+      <label>Pilier<select required value={pilier} onChange={(e) => setPilier(e.target.value)}><option value="">Choisir…</option><optgroup label="Pasteurs">{PASTEURS.map((n) => <option key={n}>{n}</option>)}</optgroup><optgroup label="Piliers">{PILIERS.map((n) => <option key={n}>{n}</option>)}</optgroup></select></label>
+      <button className="primary" disabled={busy}><Check size={15}/> Valider</button>
+    </form>
+  );
+}
+
+/** « Suivi NA / NC » : tableau de bord des responsables, par service (date d'arrivée à ICC). */
+export default function SuiviView({onCount}: {onCount: (n: number) => void}) {
+  const [data, setData] = useState<Data | null>(null), [error, setError] = useState(''), [busy, setBusy] = useState(false);
+  const [service, setService] = useState(''), [openId, setOpenId] = useState(''), [link, setLink] = useState<{name: string; url: string} | null>(null), [invitee, setInvitee] = useState('');
+  const receive = useCallback((b: Data) => { setData(b); onCount(pendingSteps(b.files).length + b.files.filter((f) => !f.validated).length); }, [onCount]);
+  useEffect(() => {
+    let live = true;
+    fetch('/api/suivi/gestion', {cache: 'no-store'}).then(async (r) => { const b = await r.json(); if (!r.ok) throw Error(b.error); if (live) receive(b); }).catch((e) => { if (live) setError(e.message); });
+    return () => { live = false; };
+  }, [receive]);
+  async function post(body: Record<string, unknown>) {
+    setBusy(true); setError('');
+    try {
+      const r = await fetch('/api/suivi/gestion', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}), b = await r.json();
+      if (!r.ok) throw Error(b.error);
+      receive(b); return b as Data & {invite?: string};
+    } catch (e) { setError((e as Error).message); return null; } finally { setBusy(false); }
+  }
+  const act = async (body: Record<string, unknown>) => !!(await post(body));
+  if (!data) return <section className="card suivi-panel"><p className="empty">{error || 'Chargement du suivi…'}</p></section>;
+  const file = data.files.find((f) => f.id === openId);
+  if (file) return <section className="card suivi-panel"><SuiviFiche key={file.id} file={file} busy={busy} error={error} act={act} onBack={() => { setOpenId(''); setError(''); }}/>
+    <details className="suivi-change"><summary>Changer le pilier ou la date d’arrivée</summary><AssignRow key={file.id + file.pilier + file.arrival} file={file} busy={busy} onSave={(pilier, arrival) => { if (!file.validated || window.confirm(`Enregistrer ce changement pour ${file.first} ?\n\nLes échéances seront recalculées et l’ancien pilier ne verra plus la fiche.`)) void post({action: 'assign', person: file.id, pilier, arrival}); }}/></details></section>;
+
+  const valid = data.files.filter((f) => f.validated), waiting = data.files.filter((f) => !f.validated);
+  const services = [...new Set(valid.map((f) => f.arrival))].sort().reverse();
+  const current = service && (service === ALL || services.includes(service)) ? service : services[0] || ALL;
+  const files = valid.filter((f) => current === ALL || f.arrival === current);
+  const steps = files.flatMap((f) => f.journey.steps.map((s) => ({f, s})));
+  // Étapes attendues : remplies, ou échues (jour même et retard). Une étape « non renseignée » ne compte pas.
+  const done = steps.filter((x) => x.s.state === 'fait'), dueNow = steps.filter((x) => x.s.state === 'aujourdhui'), late = steps.filter((x) => x.s.state === 'retard'), expected = done.length + dueNow.length + late.length;
+  const running = files.filter((f) => !f.journey.closed), title = current === ALL ? 'tous les services' : `service du ${dateLabel(current)}`;
+  const count = (list: SuiviFile[], fn: (f: SuiviFile) => boolean) => list.filter(fn).length, status = (st: string) => count(files, (f) => f.status === st);
+  // Résultats : pour chaque personne, la réponse la plus récente à chaque question.
+  const latest = (f: SuiviFile, id: string) => f.journey.steps.map((s) => s.done?.answers[id]).filter(Boolean).at(-1);
+  const answered = files.filter((f) => f.journey.steps.some((s) => s.done));
+  const tally = (id: string, label: string, match: (v: string | string[]) => boolean): [string, number] => [label, answered.filter((f) => { const v = latest(f, id); return !!v && match(v); }).length];
+  const is = (...o: string[]) => (v: string | string[]) => o.some((x) => (Array.isArray(v) ? v.includes(x) : v.startsWith(x)));
+  const results: [string, number][] = [
+    tally('statut', 'Accompagnement débuté ou en cours', is('Accompagnement')), tally('statut', 'Orienté·e vers EJP', is('Souhaite être connecté', 'A été connecté')), tally('statut', 'Ne répond pas', is('Ne répond')), tally('statut', 'De passage, transfert ou arrêt', is('De passage', 'Ne souhaite', 'Transféré')),
+    tally('famille', 'A intégré la famille', is('Oui')), tally('pcnc', 'Inscrit·e aux formations PCNC', (v) => !v.includes('Non')), tally('comfrat', 'Participe aux Com’Frat', is('Oui')), tally('evenements', 'Participe aux événements', is('Oui')),
+    ['Passé·e par les eaux du baptême', count(answered, (f) => f.bapteme === 'Oui')],
+  ];
+  const needs = [...new Set(answered.map((f) => latest(f, 'besoin')).filter((v): v is string => typeof v === 'string'))].map((n): [string, number] => [n, answered.filter((f) => latest(f, 'besoin') === n).length]).sort((a, b) => b[1] - a[1]);
+  const perPilier = [...new Set(files.map((f) => f.pilier!))].sort((a, b) => a.localeCompare(b, 'fr')).map((name) => {
+    const mine = steps.filter((x) => x.f.pilier === name), n = (st: string) => mine.filter((x) => x.s.state === st).length;
+    return {name, people: count(files, (f) => f.pilier === name), done: n('fait'), today: n('aujourdhui'), late: n('retard')};
+  });
+  const contact = new Map(data.piliers.map((p) => [p.name, p]));
+  const lateNames = [...new Set(late.map((x) => x.f.pilier!))].sort((a, b) => a.localeCompare(b, 'fr'));
+  const url = location.origin + '/suivi', inviteText = (n: string, u: string) => `Bonjour ${n}, voici ton lien personnel pour suivre tes NA et NC : ${u}. Il est valable 7 jours et ne sert qu’une fois. Ne le transfère pas.`;
+  const invite = async (name: string) => { const b = await post({action: 'invite', name}); if (b?.invite) setLink({name, url: `${url}#invite=${b.invite}`}); };
+  const people = files.map((f) => [f.first + ' ' + f.last, f.status, dateLabel(f.arrival), f.pilier || '', ...f.journey.steps.map(stepLabel), f.presence === 'present' ? 'Présent·e' : f.presence === 'absent' ? 'Absent·e' : 'Non renseigné']);
+  const HEAD = ['Personne', 'Statut', 'Arrivée', 'Pilier', 'J7', 'J30', 'J60', 'J90', 'Com’Frat du ' + dateLabel(data.meetingDay, {day: 'numeric', month: 'short'})];
+  const summary: [string, string][] = [['Personnes suivies', `${files.length} (${status('NA')} NA, ${status('NC')} NC)`], ['Suivis remplis', `${done.length} sur ${expected}`], ['À faire aujourd’hui', String(dueNow.length)], ['En retard', String(late.length)], ...results.map(([l, n]): [string, string] => [l, String(n)]), ...needs.map(([l, n]): [string, string] => ['Besoin : ' + l, String(n)])];
+  const base = 'suivi-na-nc-' + (current === ALL ? data.today : current);
+  return (
+    <div className="suivi-board">
+      <div className="suivi-board-head"><div><h2>Suivi des NA et NC ({title})</h2><p>Situation au {dateLabel(data.today)}. {files.length} personne{files.length > 1 ? 's' : ''} suivie{files.length > 1 ? 's' : ''} : {status('NA')} NA et {status('NC')} NC.</p></div>
+        <div className="suivi-board-actions"><label>Service<select value={current} onChange={(e) => setService(e.target.value)}>{services.map((s) => <option key={s} value={s}>{dateLabel(s)}</option>)}<option value={ALL}>Tous les services</option></select></label>
+          <button type="button" className="secondary" disabled={!files.length} onClick={() => void downloadTablePdf({title: 'Suivi des NA et NC', subtitle: title.replace(/^./, (c) => c.toUpperCase()), head: ['Indicateur', 'Valeur'], body: summary, filename: pdfFileName(base)}).catch(() => setError('Export PDF impossible. Réessayez.'))}><FileDown size={15}/> Exporter en PDF</button>
+          <button type="button" className="secondary" disabled={!files.length} onClick={() => downloadCsv(base + '.csv', [HEAD, ...people, [], ...summary])}><FileSpreadsheet size={15}/> Exporter en Excel</button></div></div>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {!data.reminders && <p className="suivi-note">Les rappels par e-mail ne sont pas encore activés : l’adresse Gmail dédiée reste à configurer dans Vercel.</p>}
+      <div className="suivi-stats">{([['Suivis remplis', `${done.length} sur ${expected}`, expected ? `${Math.round((done.length / expected) * 100)} % des étapes attendues` : 'Aucune étape attendue à ce jour', ''], ['À faire aujourd’hui', dueNow.length, 'Échéance du jour', 'amber'], ['En retard', late.length, late.length ? 'Rappels en cours' : 'Aucun retard', late.length ? 'red' : ''], ['Présence à la Com’Frat', `${count(running, (f) => f.presence === 'present')} sur ${running.length}`, `Présents. Absents : ${count(running, (f) => f.presence === 'absent')}. Non renseignés : ${count(running, (f) => !f.presence)}. Rencontre du ${dateLabel(data.meetingDay, {day: 'numeric', month: 'long'})}`, '']] as [string, string | number, string, string][]).map(([l, v, c, k]) => <article key={l} className="stat-card"><span>{l}</span><strong className={k}>{v}</strong><small>{c}</small></article>)}</div>
+      <div className="suivi-grid">
+        {waiting.length > 0 && <section className="card suivi-panel wide"><h3>Attributions à valider <span className="neutral-count">{waiting.length}</span></h3><p className="suivi-hint">Le pilier ne voit la fiche qu’après votre validation. Vérifiez aussi la date d’arrivée : c’est elle qui fixe les échéances. Ces personnes ne sont pas encore comptées.</p>{waiting.map((f) => <AssignRow key={f.id} file={f} busy={busy} onSave={(pilier, arrival) => void post({action: 'assign', person: f.id, pilier, arrival})}/>)}</section>}
+        <section className="card suivi-panel"><h3>Avancement par pilier</h3><div className="suivi-scroll"><table><thead><tr><th>Pilier</th><th>Personnes</th><th>Remplis</th><th>Ce jour</th><th>En retard</th></tr></thead><tbody>{perPilier.map((p) => <tr key={p.name}><th scope="row">{p.name}</th><td>{p.people}</td><td>{p.done}</td><td>{p.today}</td><td className={p.late ? 'red' : ''}>{p.late}</td></tr>)}</tbody></table></div>{!perPilier.length && <p className="empty">Aucune personne attribuée pour le moment.</p>}</section>
+        <section className="card suivi-panel"><h3>Piliers à relancer</h3>{lateNames.length ? <p className="suivi-hint">WhatsApp s’ouvre avec le message déjà écrit : il reste à l’envoyer.</p> : <p className="empty">Aucun pilier en retard.</p>}
+          {lateNames.map((name) => { const items = pendingSteps(valid.filter((f) => f.pilier === name)), text = relanceText(name, items, url), p = contact.get(name); return <div key={name} className="suivi-relance"><div><span><strong>{name}</strong><small>{late.filter((x) => x.f.pilier === name).length} suivi(s) en retard{p?.relanced ? ` · relancé·e le ${dateLabel(parisDay(new Date(p.relanced)))}` : ''}</small></span>{p?.active ? <a className="primary whatsapp" href={waLink(p.phone, text)} target="_blank" rel="noopener noreferrer" onClick={() => void post({action: 'relanced', name})}><MessageSquare size={15}/> Relancer par WhatsApp</a> : <button type="button" className="secondary" disabled={busy} onClick={() => void invite(name)}>Pas encore inscrit·e : inviter</button>}</div><p>{text}</p></div>; })}</section>
+        <section className="card suivi-panel"><h3>Résultats</h3><p className="suivi-hint">Dernière réponse connue pour les {answered.length} personne{answered.length > 1 ? 's' : ''} dont au moins un suivi est rempli.</p>{results.map(([l, n]) => <div key={l} className="suivi-bar"><span>{l}</span><i aria-hidden="true"><i style={{width: `${answered.length ? (n / answered.length) * 100 : 0}%`}}/></i><strong>{n}</strong></div>)}{needs.length > 0 && <><h4>Besoins identifiés</h4>{needs.map(([l, n]) => <div key={l} className="suivi-bar need"><span>{l}</span><i aria-hidden="true"><i style={{width: `${(n / answered.length) * 100}%`}}/></i><strong>{n}</strong></div>)}</>}</section>
+        <section className="card suivi-panel"><h3>Accès des piliers</h3><p className="suivi-hint">Chaque pilier reçoit un lien personnel, puis choisit son code. Une nouvelle invitation remplace un code oublié.</p>
+          <form className="suivi-invite" onSubmit={(e) => { e.preventDefault(); void invite(invitee); }}><label>Pilier<select required value={invitee} onChange={(e) => { setInvitee(e.target.value); setLink(null); }}><option value="">Choisir…</option>{REFERENTS.map((n) => <option key={n} value={n}>{n}{contact.get(n)?.active ? ' (inscrit·e)' : contact.get(n)?.invited ? ' (invité·e)' : ''}</option>)}</select></label><button className="primary" disabled={busy || !invitee}>Créer son lien</button></form>
+          {link && <div className="suivi-link" role="status"><strong>Lien de {link.name}</strong><p>Valable 7 jours, une seule utilisation. Il ne sera plus affiché ensuite.</p><div><a className="primary whatsapp" href={waLink(contact.get(link.name)?.phone || '', inviteText(link.name, link.url))} target="_blank" rel="noopener noreferrer"><MessageSquare size={15}/> Envoyer par WhatsApp</a><button type="button" className="secondary" onClick={() => void navigator.clipboard.writeText(link.url).catch(() => window.prompt('Copiez ce lien :', link.url))}>Copier le lien</button></div></div>}
+          <ul className="suivi-access-list">{data.piliers.filter((p) => p.active).map((p) => <li key={p.name}><span>{p.name}</span><button type="button" className="text-link" disabled={busy} onClick={() => { if (window.confirm(`Retirer l’accès de ${p.name} ?\n\nSon code et ses appareils seront désactivés. Ses suivis sont conservés.`)) void post({action: 'revoke', name: p.name}); }}>Retirer l’accès</button></li>)}</ul></section>
+        <section className="card suivi-panel wide"><h3>Personnes suivies <span className="neutral-count">{files.length}</span></h3><div className="suivi-scroll"><table><thead><tr>{HEAD.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{files.map((f, i) => <tr key={f.id}>{people[i].map((c, j) => j === 0 ? <th key={j} scope="row"><button type="button" className="text-link" onClick={() => { setError(''); setOpenId(f.id); window.scrollTo(0, 0); }}>{c}</button></th> : <td key={j} className={j > 3 && j < 8 ? 'st-' + f.journey.steps[j - 4].state : ''}>{c}</td>)}</tr>)}</tbody></table></div>{!files.length && <p className="empty">Validez une attribution pour commencer le suivi.</p>}</section>
+      </div>
+    </div>
+  );
+}

@@ -44,4 +44,12 @@ export const SCHEMA: string[] = [
   "ALTER TABLE events ADD COLUMN IF NOT EXISTS kind TEXT",
   // Membre du conseil (« oui ») : peut valider sa présence aux réunions du conseil.
   "ALTER TABLE person_details ADD COLUMN IF NOT EXISTS conseil TEXT",
+  // Suivi des NA et NC sur 90 jours (db/neon/0011_suivi_na_nc.sql).
+  "CREATE TABLE IF NOT EXISTS suivi_files (\n  person       TEXT PRIMARY KEY NOT NULL REFERENCES people (id) ON DELETE CASCADE,\n  arrival      TEXT NOT NULL,\n  pilier       TEXT,\n  validated    TEXT,\n  received_by  TEXT NOT NULL DEFAULT '',\n  civility     TEXT NOT NULL DEFAULT '',\n  maiden_name  TEXT NOT NULL DEFAULT '',\n  address      TEXT NOT NULL DEFAULT '',\n  country      TEXT NOT NULL DEFAULT '',\n  born_again   TEXT NOT NULL DEFAULT '',\n  bapteme      TEXT NOT NULL DEFAULT '',\n  bapteme_date TEXT NOT NULL DEFAULT '',\n  bapteme_icc  TEXT NOT NULL DEFAULT '',\n  courses      TEXT NOT NULL DEFAULT '',\n  created      TEXT NOT NULL\n)",
+  "CREATE INDEX IF NOT EXISTS suivi_files_pilier ON suivi_files (pilier)",
+  "CREATE TABLE IF NOT EXISTS suivi_steps (\n  person   TEXT NOT NULL REFERENCES people (id) ON DELETE CASCADE,\n  step     TEXT NOT NULL,\n  answers  TEXT NOT NULL,\n  done_at  TEXT NOT NULL,\n  done_by  TEXT NOT NULL,\n  reported TEXT,\n  PRIMARY KEY (person, step)\n)",
+  "CREATE TABLE IF NOT EXISTS suivi_absences (\n  person TEXT NOT NULL REFERENCES people (id) ON DELETE CASCADE,\n  day    TEXT NOT NULL,\n  author TEXT NOT NULL,\n  time   TEXT NOT NULL,\n  PRIMARY KEY (person, day)\n)",
+  "CREATE TABLE IF NOT EXISTS suivi_piliers (\n  name           TEXT PRIMARY KEY NOT NULL,\n  email          TEXT NOT NULL DEFAULT '',\n  phone          TEXT NOT NULL DEFAULT '',\n  code_hash      TEXT,\n  invite_hash    TEXT,\n  invite_expires TEXT,\n  attempts       INTEGER NOT NULL DEFAULT 0,\n  attempts_from  TEXT,\n  relanced       TEXT\n)",
+  "CREATE TABLE IF NOT EXISTS suivi_sessions (\n  token_hash TEXT PRIMARY KEY NOT NULL,\n  pilier     TEXT NOT NULL,\n  expires_at TEXT NOT NULL\n)",
+  "CREATE TABLE IF NOT EXISTS suivi_reminders (\n  person TEXT NOT NULL REFERENCES people (id) ON DELETE CASCADE,\n  step   TEXT NOT NULL,\n  kind   TEXT NOT NULL,\n  day    TEXT NOT NULL,\n  PRIMARY KEY (person, step, kind, day)\n)",
 ];
