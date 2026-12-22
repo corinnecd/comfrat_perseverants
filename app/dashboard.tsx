@@ -16,8 +16,7 @@ import CatchUpPanel from './catch-up-panel';
 import PiliersStats from './piliers-stats';
 import OnlineStats from './online-stats';
 import AssiduityView from './assiduity-view';
-import SuiviView from './suivi-view';
-import {pendingSteps,type SuiviFile} from './suivi';
+import SuiviView,{suiviTodo} from './suivi-view';
 import {followedByLabel,personFollow,followText} from './followed-by-field';
 import DirectoryExport from './directory-export';
 import {downloadTablePdf, pdfFileName} from './pdf-export';
@@ -43,7 +42,7 @@ const [view,setView]=useState('Vue d’ensemble'),[demo,setDemo]=useState(true),
 const today=useToday();
 const [suiviCount,setSuiviCount]=useState(0);
 // Pastille du menu : suivis à remplir et attributions à valider.
-useEffect(()=>{if(accessState!=='open'||role!=='team'||demo)return;let live=true;fetch('/api/suivi/gestion',{cache:'no-store'}).then(r=>r.ok?r.json():null).then((b:{files:SuiviFile[]}|null)=>{if(live&&b)setSuiviCount(pendingSteps(b.files).length+b.files.filter(f=>!f.validated).length);}).catch(()=>{});return()=>{live=false;};},[accessState,role,demo]);
+useEffect(()=>{if(accessState!=='open'||role!=='team'||demo)return;let live=true;fetch('/api/suivi/gestion',{cache:'no-store'}).then(r=>r.ok?r.json():null).then((b:Parameters<typeof suiviTodo>[0]|null)=>{if(live&&b)setSuiviCount(suiviTodo(b));}).catch(()=>{});return()=>{live=false;};},[accessState,role,demo]);
 const limited=role==='accueil';const ACCUEIL_VIEWS=['Vue d’ensemble','Présences','Anniversaires'];
 const {meetingDay,completedSunday}=useMeetingCalendar();
 const day=view==='Présences'&&selectedDay?selectedDay:(teamDay||meetingDay);

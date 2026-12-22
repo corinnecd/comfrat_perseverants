@@ -15,7 +15,7 @@ const failure = (e: unknown) => {
 async function everything() {
   const [data, piliers] = await Promise.all([
     loadFiles(),
-    db().prepare('SELECT name,phone,(code_hash IS NOT NULL) AS active,(invite_expires>?) AS invited,relanced FROM suivi_piliers').bind(new Date().toISOString()).all(),
+    db().prepare('SELECT name,phone,(code_hash IS NOT NULL) AS active,(invite_expires>?) AS invited,relanced,requested FROM suivi_piliers').bind(new Date().toISOString()).all(),
   ]);
   return {...data, piliers: piliers.results, reminders: remindersConfigured()};
 }

@@ -48,16 +48,31 @@ export async function activatedPiliers() {
 export async function createInvite(name: unknown) {
   if (typeof name !== 'string' || !REFERENTS.includes(name)) throw new SuiviError('Pilier inconnu.');
   const token = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
-  await db().prepare('INSERT INTO suivi_piliers(name,invite_hash,invite_expires) VALUES(?,?,?) ON CONFLICT(name) DO UPDATE SET invite_hash=excluded.invite_hash,invite_expires=excluded.invite_expires').bind(name, await digest(token), inDays(INVITE_DAYS)).run();
+  await db().prepare('INSERT INTO suivi_piliers(name,invite_hash,invite_expires) VALUES(?,?,?) ON CONFLICT(name) DO UPDATE SET invite_hash=excluded.invite_hash,invite_expires=excluded.invite_expires,requested=NULL').bind(name, await digest(token), inDays(INVITE_DAYS)).run();
   return token;
 }
 /** Retire l'accès : code, invitation et appareils reconnus. Les fiches et les suivis sont conservés. */
 export async function revokePilier(name: unknown) {
   if (typeof name !== 'string') throw new SuiviError('Pilier inconnu.');
   await db().batch([
-    db().prepare('UPDATE suivi_piliers SET code_hash=NULL,invite_hash=NULL,invite_expires=NULL WHERE name=?').bind(name),
+    db().prepare('UPDATE suivi_piliers SET code_hash=NULL,invite_hash=NULL,invite_expires=NULL,requested=NULL WHERE name=?').bind(name),
     db().prepare('DELETE FROM suivi_sessions WHERE pilier=?').bind(name),
   ]);
+}
+
+/**
+ * « Première connexion » ou « Code oublié » : signale la demande aux responsables, sans rien changer à l'accès existant.
+ * L'invitation reste envoyée par un responsable au numéro connu du pilier : une demande faite par un tiers ne donne aucun accès.
+ */
+export async function requestInvite(name: unknown) {
+  if (typeof name !== 'string' || !REFERENTS.includes(name)) throw new SuiviError('Choisis ton nom dans la liste.');
+  await db().prepare('INSERT INTO suivi_piliers(name,requested) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET requested=excluded.requested').bind(name, new Date().toISOString()).run();
+}
+
+function newCode(code: unknown): string {
+  if (typeof code !== 'string' || !/^\d{6}$/.test(code)) throw new SuiviError('Le code doit comporter 6 chiffres.');
+  if (/^(\d)\1{5}$/.test(code) || '01234567890'.includes(code) || '09876543210'.includes(code)) throw new SuiviError('Ce code est trop facile à deviner. Choisis-en un autre.');
+  return code;
 }
 
 export async function inviteOwner(token: unknown) {
@@ -68,11 +83,10 @@ export async function inviteOwner(token: unknown) {
 export async function activate(req: Request, b: Record<string, unknown>) {
   const owner = await inviteOwner(b.invite);
   if (!owner || !REFERENTS.includes(owner.name)) throw new SuiviError('Cette invitation n’est plus valable. Demande-en une nouvelle à un responsable.', 410);
-  const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '', phone = typeof b.phone === 'string' ? b.phone.trim() : '', code = b.code;
+  const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '', phone = typeof b.phone === 'string' ? b.phone.trim() : '';
   if (!/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(email) || email.length > 200) throw new SuiviError('Vérifie ton adresse e-mail.');
   if (!waNumber(phone) || phone.length > 40) throw new SuiviError('Vérifie ton numéro WhatsApp (exemple : 06 12 34 56 78).');
-  if (typeof code !== 'string' || !/^\d{6}$/.test(code)) throw new SuiviError('Le code doit comporter 6 chiffres.');
-  if (/^(\d)\1{5}$/.test(code) || '01234567890'.includes(code) || '09876543210'.includes(code)) throw new SuiviError('Ce code est trop facile à deviner. Choisis-en un autre.');
+  const code = newCode(b.code);
   // L'invitation ne sert qu'une fois : la condition sur invite_hash évite deux activations simultanées.
   const done = await db().prepare('UPDATE suivi_piliers SET email=?,phone=?,code_hash=?,invite_hash=NULL,invite_expires=NULL,attempts=0,attempts_from=NULL WHERE name=? AND invite_hash=?').bind(email, phone, await codeHash(code), owner.name, await digest(b.invite as string)).run();
   if (!done.meta.changes) throw new SuiviError('Cette invitation vient d’être utilisée.', 410);
@@ -80,15 +94,32 @@ export async function activate(req: Request, b: Record<string, unknown>) {
   return openSession(req, owner.name);
 }
 
-export async function login(req: Request, b: Record<string, unknown>) {
-  const wrong = new SuiviError('Le nom et le code ne correspondent pas.', 401);
-  if (typeof b.name !== 'string' || !REFERENTS.includes(b.name) || typeof b.code !== 'string' || !/^\d{6}$/.test(b.code)) throw wrong;
+/** Vérifie le code d'un pilier. Même compteur d'essais pour la connexion et le changement de code. */
+async function checkCode(name: string, code: unknown, wrong: SuiviError) {
+  if (typeof code !== 'string' || !/^\d{6}$/.test(code)) throw wrong;
   // Essai compté avant la vérification (10 par quart d'heure) : protège un code court contre les essais automatiques.
   const now = new Date().toISOString(), since = new Date(Date.now() - WINDOW_MINUTES * 60000).toISOString();
-  const row = await db().prepare('UPDATE suivi_piliers SET attempts=CASE WHEN attempts_from IS NULL OR attempts_from<? THEN 1 ELSE attempts+1 END,attempts_from=CASE WHEN attempts_from IS NULL OR attempts_from<? THEN ? ELSE attempts_from END WHERE name=? AND code_hash IS NOT NULL RETURNING code_hash,attempts').bind(since, since, now, b.name).first<{code_hash: string; attempts: number}>();
+  const row = await db().prepare('UPDATE suivi_piliers SET attempts=CASE WHEN attempts_from IS NULL OR attempts_from<? THEN 1 ELSE attempts+1 END,attempts_from=CASE WHEN attempts_from IS NULL OR attempts_from<? THEN ? ELSE attempts_from END WHERE name=? AND code_hash IS NOT NULL RETURNING code_hash,attempts').bind(since, since, now, name).first<{code_hash: string; attempts: number}>();
   if (!row) throw wrong;
   if (row.attempts > MAX_ATTEMPTS) throw new SuiviError('Trop d’essais. Attends 15 minutes, ou demande une nouvelle invitation à un responsable.', 429);
-  if (!(await verifyCode(b.code, row.code_hash))) throw wrong;
-  await db().prepare('UPDATE suivi_piliers SET attempts=0,attempts_from=NULL WHERE name=?').bind(b.name).run();
+  if (!(await verifyCode(code, row.code_hash))) throw wrong;
+  await db().prepare('UPDATE suivi_piliers SET attempts=0,attempts_from=NULL WHERE name=?').bind(name).run();
+}
+
+export async function login(req: Request, b: Record<string, unknown>) {
+  const wrong = new SuiviError('Le nom et le code ne correspondent pas.', 401);
+  if (typeof b.name !== 'string' || !REFERENTS.includes(b.name)) throw wrong;
+  await checkCode(b.name, b.code, wrong);
   return openSession(req, b.name);
+}
+
+/** Le pilier connecté change son code : ses autres appareils devront entrer le nouveau. */
+export async function changeCode(req: Request, pilier: string, b: Record<string, unknown>) {
+  const code = newCode(b.code);
+  await checkCode(pilier, b.current, new SuiviError('Ton code actuel n’est pas le bon.', 400));
+  if (code === b.current) throw new SuiviError('Choisis un code différent de l’actuel.');
+  await db().batch([
+    db().prepare('UPDATE suivi_piliers SET code_hash=? WHERE name=?').bind(await codeHash(code), pilier),
+    db().prepare('DELETE FROM suivi_sessions WHERE pilier=? AND token_hash<>?').bind(pilier, await digest(parseCookie(req, COOKIE)!)),
+  ]);
 }

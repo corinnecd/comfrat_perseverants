@@ -52,4 +52,6 @@ export const SCHEMA: string[] = [
   "CREATE TABLE IF NOT EXISTS suivi_piliers (\n  name           TEXT PRIMARY KEY NOT NULL,\n  email          TEXT NOT NULL DEFAULT '',\n  phone          TEXT NOT NULL DEFAULT '',\n  code_hash      TEXT,\n  invite_hash    TEXT,\n  invite_expires TEXT,\n  attempts       INTEGER NOT NULL DEFAULT 0,\n  attempts_from  TEXT,\n  relanced       TEXT\n)",
   "CREATE TABLE IF NOT EXISTS suivi_sessions (\n  token_hash TEXT PRIMARY KEY NOT NULL,\n  pilier     TEXT NOT NULL,\n  expires_at TEXT NOT NULL\n)",
   "CREATE TABLE IF NOT EXISTS suivi_reminders (\n  person TEXT NOT NULL REFERENCES people (id) ON DELETE CASCADE,\n  step   TEXT NOT NULL,\n  kind   TEXT NOT NULL,\n  day    TEXT NOT NULL,\n  PRIMARY KEY (person, step, kind, day)\n)",
+  // Demande d'invitation (première connexion ou code oublié), affichée aux responsables.
+  'ALTER TABLE suivi_piliers ADD COLUMN IF NOT EXISTS requested TEXT',
 ];

@@ -1,4 +1,5 @@
-import {activate, activatedPiliers, closeSession, currentPilier, inviteOwner, login, renewSession} from '../../suivi-access';
+import {activate, activatedPiliers, changeCode, closeSession, currentPilier, inviteOwner, login, renewSession, requestInvite} from '../../suivi-access';
+import {hasTeamAccess} from '../../feedback-access';
 import {SuiviError, fileAction, loadFiles} from '../../suivi-store';
 
 export const dynamic = 'force-dynamic';
@@ -14,8 +15,9 @@ export async function GET(req: Request) {
   try {
     const pilier = await currentPilier(req);
     if (!pilier) return json({pilier: null, names: await activatedPiliers()});
-    const [data, renewed] = await Promise.all([loadFiles({pilier}), renewSession(req)]);
-    return json({pilier, ...data}, 200, {'Set-Cookie': renewed});
+    // `team` : ce navigateur a aussi l'accès responsable, on lui propose donc le tableau de bord.
+    const [data, renewed, team] = await Promise.all([loadFiles({pilier}), renewSession(req), hasTeamAccess(req)]);
+    return json({pilier, team: !!team, ...data}, 200, {'Set-Cookie': renewed});
   } catch (e) { return failure(e); }
 }
 
@@ -27,11 +29,13 @@ export async function POST(req: Request) {
       const owner = await inviteOwner(b.invite);
       return owner ? json(owner) : json({error: 'Cette invitation n’est plus valable. Demande-en une nouvelle à un responsable.'}, 410);
     }
+    if (b.action === 'request') { await requestInvite(b.name); return json({ok: true}); }
     if (b.action === 'activate') return json({ok: true}, 200, {'Set-Cookie': await activate(req, b)});
     if (b.action === 'login') return json({ok: true}, 200, {'Set-Cookie': await login(req, b)});
     if (b.action === 'logout') return json({ok: true}, 200, {'Set-Cookie': await closeSession(req)});
     const pilier = await currentPilier(req);
     if (!pilier) return json({error: 'Ta session est terminée. Entre à nouveau ton code.', signedOut: true}, 401);
+    if (b.action === 'code') { await changeCode(req, pilier, b); return json({ok: true}); }
     await fileAction(b, pilier, pilier);
     return json({ok: true, pilier, ...(await loadFiles({pilier}))});
   } catch (e) { return failure(e); }
