@@ -7,7 +7,7 @@ import {REFERENTS, REF_PREFIX} from './referents';
 import {SUIVI_SINCE, SUIVI_STATUSES, cleanAnswers, cleanPersonFields, isDay, isStep, journey, questionsFor, type Answers, type StepRow, type SuiviFile} from './suivi';
 
 /** Erreur affichable telle quelle à l'utilisateur. */
-export class SuiviError extends Error { constructor(message: string, readonly status = 400) { super(message); } }
+export class SuiviError extends Error { constructor(message: string, readonly status = 400, readonly details: Record<string, unknown> = {}) { super(message); } }
 const guard = <T,>(fn: () => T): T => { try { return fn(); } catch (e) { throw new SuiviError((e as Error).message); } };
 const statusMarks = SUIVI_STATUSES.map(() => '?').join(',');
 
@@ -141,12 +141,14 @@ export async function addNewcomers(body: Record<string, unknown>) {
     if (!REFERENTS.includes(r.pilier)) throw new SuiviError(`Choisissez le pilier de ${p.first}.`);
     return {...p, pilier: r.pilier};
   });
-  const existing = (await d.prepare("SELECT first,last FROM people WHERE status<>'Enfant'").all<{first: string; last: string}>()).results;
+  const existing = (await d.prepare("SELECT p.first,p.last,(f.person IS NOT NULL) AS followed FROM people p LEFT JOIN suivi_files f ON f.person=p.id WHERE p.status<>'Enfant'").all<{first: string; last: string; followed: boolean}>()).results;
   rows.forEach((r, i) => {
     const name = `${r.first} ${r.last}`.trim();
     if (rows.slice(0, i).some((x) => same(x, r))) throw new SuiviError(`${name} figure deux fois dans la liste. Ajoutez le nom pour les distinguer.`);
-    if (existing.some((x) => same(x, r))) throw new SuiviError(`${name} est déjà dans l’application. Retirez cette ligne, puis vérifiez « Attributions à valider » ou sa fiche. Si c’est une autre personne, précisez son nom.`, 409);
   });
+  // Toutes les personnes déjà présentes sont signalées en une fois, ligne par ligne.
+  const already = rows.flatMap((r, index) => { const m = existing.filter((x) => same(x, r)); return m.length ? [{index, where: m.some((x) => x.followed) ? 'suivi' : 'app'}] : []; });
+  if (already.length) throw new SuiviError(already.length === rows.length && already.every((x) => x.where === 'suivi') ? 'Ces personnes sont déjà toutes dans le suivi : il n’y a rien à ajouter.' : `Rien n’a été enregistré : ${already.length} personne${already.length > 1 ? 's sont' : ' est'} déjà dans l’application.`, 409, {already});
   await unique(() => d.batch(rows.flatMap((r) => {
     const id = crypto.randomUUID();
     return [

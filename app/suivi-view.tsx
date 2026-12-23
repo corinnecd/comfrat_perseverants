@@ -6,6 +6,7 @@ import {downloadTablePdf, pdfFileName} from './pdf-export';
 import {downloadCsv} from './print-window';
 import {PASTEURS, PILIERS, REFERENTS} from './referents';
 import AddNewcomers from './suivi-ajout-view';
+import type {AddResult, NewRow} from './suivi-ajout';
 import {normText} from './people-import';
 import SuiviFiche, {stepLabel} from './suivi-fiche';
 import {pendingSteps, relanceText, waLink, type SuiviFile} from './suivi';
@@ -46,6 +47,15 @@ export default function SuiviView({onCount}: {onCount: (n: number) => void}) {
       if (!r.ok) throw Error(b.error);
       receive(b); return b as Data & {invite?: string};
     } catch (e) { setError((e as Error).message); return null; } finally { setBusy(false); }
+  }
+  // L'ajout affiche son résultat dans son propre formulaire, à côté du bouton.
+  async function add(arrival: string, rows: NewRow[]): Promise<AddResult> {
+    setBusy(true); setError('');
+    try {
+      const r = await fetch('/api/suivi/gestion', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'add', arrival, rows})}), b = await r.json();
+      if (!r.ok) return {ok: false, error: b.error || 'Rien n’a été enregistré. Réessaie dans un instant.', already: b.already};
+      receive(b); setService(arrival); return {ok: true};
+    } catch { return {ok: false, error: 'La connexion a été interrompue. Recharge la page et regarde « Personnes suivies » avant de recommencer.'}; } finally { setBusy(false); }
   }
   const act = async (body: Record<string, unknown>) => !!(await post(body));
   if (!data) return <section className="card suivi-panel"><p className="empty">{error || 'Chargement du suivi…'}</p></section>;
@@ -99,7 +109,7 @@ export default function SuiviView({onCount}: {onCount: (n: number) => void}) {
       {!data.reminders && <p className="suivi-note">Les rappels par e-mail ne sont pas encore activés : l’adresse Gmail dédiée reste à configurer dans Vercel.</p>}
       {requests.length > 0 && <p className="suivi-note">{requests.length > 1 ? 'Invitations demandées par' : 'Invitation demandée par'} <strong>{requests.map((p) => p.name).join(', ')}</strong>. <a href="#acces-piliers">Répondre</a></p>}
       <div className="suivi-stats">{([['Suivis remplis', `${done.length} sur ${expected}`, expected ? `${Math.round((done.length / expected) * 100)} % des étapes attendues` : 'Aucune étape attendue à ce jour', ''], ['À faire aujourd’hui', dueNow.length, 'Échéance du jour', 'amber'], ['En retard', late.length, late.length ? 'Rappels en cours' : 'Aucun retard', late.length ? 'red' : ''], ['Présence à la Com’Frat', `${count(running, (f) => f.presence === 'present')} sur ${running.length}`, `Présents. Absents : ${count(running, (f) => f.presence === 'absent')}. Non renseignés : ${count(running, (f) => !f.presence)}. Rencontre du ${dateLabel(data.meetingDay, {day: 'numeric', month: 'long'})}`, '']] as [string, string | number, string, string][]).map(([l, v, c, k]) => <article key={l} className="stat-card"><span>{l}</span><strong className={k}>{v}</strong><small>{c}</small></article>)}</div>
-      <AddNewcomers files={data.files} busy={busy} onSave={async (arrival, rows) => { const b = await post({action: 'add', arrival, rows}); if (b) setService(arrival); return !!b; }}/>
+      <AddNewcomers files={data.files} busy={busy} onSave={add}/>
       <div className="suivi-grid">
         {waiting.length > 0 && <section className="card suivi-panel wide"><h3>Attributions à valider <span className="neutral-count">{waiting.length}</span></h3><p className="suivi-hint">Le pilier ne voit la fiche qu’après votre validation. Vérifiez aussi la date d’arrivée : c’est elle qui fixe les échéances. Ces personnes ne sont pas encore comptées.</p>{waiting.map((f) => <div key={f.id}><AssignRow file={f} busy={busy} onSave={(pilier, arrival) => void post({action: 'assign', person: f.id, pilier, arrival})}/>{twins(f).map((a) => <p key={a.id} className="suivi-twin">Est-ce {`${a.first} ${a.last}`.trim()}, déjà suivi·e par {a.pilier} ? <button type="button" className="text-link" disabled={busy} onClick={() => { if (window.confirm(`Réunir les deux fiches ?\n\n${f.first} ${f.last} (inscrit·e) reprendra le suivi, le pilier et la date d’arrivée de ${`${a.first} ${a.last}`.trim()}. Cette action est définitive.`)) void post({action: 'merge', person: f.id, from: a.id}); }}>Oui, réunir les fiches</button></p>)}</div>)}</section>}
         <section className="card suivi-panel"><h3>Avancement par pilier</h3><div className="suivi-scroll"><table><thead><tr><th>Pilier</th><th>Personnes</th><th>Remplis</th><th>Ce jour</th><th>En retard</th></tr></thead><tbody>{perPilier.map((p) => <tr key={p.name}><th scope="row">{p.name}</th><td>{p.people}</td><td>{p.done}</td><td>{p.today}</td><td className={p.late ? 'red' : ''}>{p.late}</td></tr>)}</tbody></table></div>{!perPilier.length && <p className="empty">Aucune personne attribuée pour le moment.</p>}</section>

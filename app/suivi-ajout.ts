@@ -3,6 +3,8 @@ import {REFERENTS} from './referents';
 
 /** Une ligne de la liste des NA / NC reçus à un service, avant enregistrement. */
 export type NewRow = {first: string; last: string; status: '' | 'NA' | 'NC'; pilier: string; phone: string; hint?: string};
+/** Résultat de l'enregistrement. `already` : lignes déjà présentes dans le suivi ou ailleurs dans l'application. */
+export type AddResult = {ok: true} | {ok: false; error: string; already?: {index: number; where: 'suivi' | 'app'}[]};
 export const emptyRow = (): NewRow => ({first: '', last: '', status: '', pilier: '', phone: ''});
 
 /** Autres façons d'écrire le nom d'un pilier (confirmées par Corinne Diarra), sans accents ni majuscules. */

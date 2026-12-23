@@ -7,7 +7,7 @@ import {remindersConfigured} from '../../../suivi-rappels';
 export const dynamic = 'force-dynamic';
 const json = (data: unknown, status = 200) => Response.json(data, {status, headers: {'Cache-Control': 'no-store'}});
 const failure = (e: unknown) => {
-  if (e instanceof SuiviError) return json({error: e.message}, e.status);
+  if (e instanceof SuiviError) return json({error: e.message, ...e.details}, e.status);
   console.error(e);
   return json({error: 'Service indisponible. Réessayez dans un instant.'}, 503);
 };
