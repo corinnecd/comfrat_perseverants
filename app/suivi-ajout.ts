@@ -5,10 +5,14 @@ import {REFERENTS} from './referents';
 export type NewRow = {first: string; last: string; status: '' | 'NA' | 'NC'; pilier: string; phone: string; hint?: string};
 export const emptyRow = (): NewRow => ({first: '', last: '', status: '', pilier: '', phone: ''});
 
+/** Autres façons d'écrire le nom d'un pilier (confirmées par Corinne Diarra), sans accents ni majuscules. */
+const ALIASES: Record<string, string> = {felix: 'Felice'};
+
 /** Pilier de la liste correspondant au nom écrit (« Sylvie M. », « Corinne »…), ou '' si aucun ou plusieurs. */
 export function matchPilier(text: string) {
   const t = normText(text);
   if (!t) return '';
+  if (ALIASES[t]) return ALIASES[t];
   const exact = REFERENTS.find((n) => normText(n) === t || normText(n).replace(/ /g, '') === t.replace(/ /g, ''));
   if (exact) return exact;
   const near = REFERENTS.filter((n) => normText(n).startsWith(t + ' '));

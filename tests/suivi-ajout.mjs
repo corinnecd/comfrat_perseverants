@@ -10,6 +10,7 @@ const rows=parseList("LISTE DES NA/NC\nN°\tNom et prénom\tSuivi par\n1\tZoé E
 assert.deepEqual(rows.map(r=>[r.first,r.last,r.status,r.pilier,r.phone,r.hint]),[
   ['Zoé',"Essai N'TEST",'','Sylvie M','',undefined],['Bruno','','NA','Danjoël','',undefined],['Fanny','','','','','Inconnue'],['Hugo','Exemple','NC','Corinne Diarra','06 99 88 77 66',undefined]]);
 assert.equal(matchPilier('Dan Joël'),'Danjoël');
+assert.equal(matchPilier('Félix'),'Felice');
 assert.equal(matchPilier('Sylvie'),''); // Sylvie M ou Sylvie R : à choisir
 assert.equal(matchPilier('Jocelyne'),'');
 console.log('PASS: ajout de NA / NC (liste collée, piliers reconnus).');
