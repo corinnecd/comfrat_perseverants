@@ -54,4 +54,11 @@ export const SCHEMA: string[] = [
   "CREATE TABLE IF NOT EXISTS suivi_reminders (\n  person TEXT NOT NULL REFERENCES people (id) ON DELETE CASCADE,\n  step   TEXT NOT NULL,\n  kind   TEXT NOT NULL,\n  day    TEXT NOT NULL,\n  PRIMARY KEY (person, step, kind, day)\n)",
   // Demande d'invitation (première connexion ou code oublié), affichée aux responsables.
   'ALTER TABLE suivi_piliers ADD COLUMN IF NOT EXISTS requested TEXT',
+  // Ajout direct de NA / NC et fusion « Dan » + « Joël » (db/neon/0013_suivi_ajout_direct.sql).
+  "ALTER TABLE suivi_absences ADD COLUMN IF NOT EXISTS present INTEGER NOT NULL DEFAULT 0",
+  "UPDATE person_details SET followed_by='ref:Danjoël' WHERE followed_by IN ('ref:Dan','ref:Joël')",
+  "UPDATE suivi_files SET pilier='Danjoël' WHERE pilier IN ('Dan','Joël')",
+  "UPDATE suivi_piliers SET name='Danjoël' WHERE name='Dan' AND NOT EXISTS (SELECT 1 FROM suivi_piliers WHERE name='Danjoël')",
+  "UPDATE suivi_piliers SET name='Danjoël' WHERE name='Joël' AND NOT EXISTS (SELECT 1 FROM suivi_piliers WHERE name='Danjoël')",
+  "UPDATE suivi_sessions SET pilier='Danjoël' WHERE pilier IN ('Dan','Joël')",
 ];

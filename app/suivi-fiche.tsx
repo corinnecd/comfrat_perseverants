@@ -73,16 +73,25 @@ function StepForm({file, info, busy, act}: {file: SuiviFile; info: StepInfo; bus
 
 function InfosForm({file, spiritual, busy, act}: {file: SuiviFile; spiritual: boolean; busy: boolean; act: Act}) {
   const [f, setF] = useState({received_by: file.received_by, civility: file.civility, maiden_name: file.maiden_name, address: file.address, country: file.country, born_again: file.born_again, bapteme: file.bapteme, bapteme_date: file.bapteme_date, bapteme_icc: file.bapteme_icc, courses: file.courses});
+  const [who, setWho] = useState({first: file.first, last: file.last, phone: file.phone, status: file.status});
   const [saved, setSaved] = useState(false);
+  const setId = (k: keyof typeof who) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => { setSaved(false); setWho({...who, [k]: e.target.value}); };
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => { setSaved(false); setF({...f, [k]: e.target.value}); };
   return (
-    <form className="suivi-form" onSubmit={(e) => { e.preventDefault(); void act({action: 'infos', person: file.id, fields: f}).then(setSaved); }}>
+    <form className="suivi-form" onSubmit={(e) => { e.preventDefault(); void act({action: 'infos', person: file.id, fields: f, ...(file.incomplete && !spiritual ? {identity: who} : {})}).then(setSaved); }}>
       {spiritual ? <>
         <label className="suivi-text">Si né·e de nouveau, date<input type="date" max={parisDay()} value={f.born_again} onChange={set('born_again')}/></label>
         <Choices q={BAPTISM} answers={{bapteme: f.bapteme, bapteme_date: f.bapteme_date, bapteme_icc: f.bapteme_icc}} set={(a) => { setSaved(false); setF({...f, bapteme: String(a.bapteme || ''), bapteme_date: String(a.bapteme_date || ''), bapteme_icc: String(a.bapteme_icc || '')}); }}/>
         <label className="suivi-text">Cours et formations suivis à ICC<input maxLength={300} value={f.courses} onChange={set('courses')}/></label>
       </> : <>
         <dl className="suivi-facts"><div><dt>Date d’arrivée à ICC</dt><dd>{dateLabel(file.arrival)}</dd></div><div><dt>Campus</dt><dd>{CAMPUS}</dd></div><div><dt>Famille</dt><dd>{FAMILY}</dd></div></dl>
+        {file.incomplete && <>
+          <p className="suivi-note">{file.first} n’est pas encore inscrit·e dans l’application. Complète ou corrige ses informations ici, puis propose-lui de s’inscrire : son suivi sera conservé.</p>
+          <label className="suivi-text">Prénom<input required maxLength={100} value={who.first} onChange={setId('first')}/></label>
+          <label className="suivi-text">Nom<input maxLength={100} value={who.last} onChange={setId('last')}/></label>
+          <label className="suivi-text">Téléphone<input type="tel" maxLength={40} value={who.phone} onChange={setId('phone')}/></label>
+          <label className="suivi-text">Statut<select value={who.status} onChange={setId('status')}><option>NA</option><option>NC</option></select></label>
+        </>}
         <label className="suivi-text">Disciple qui a reçu la personne<input maxLength={200} value={f.received_by} onChange={set('received_by')}/></label>
         <label className="suivi-text">Civilité<select value={f.civility} onChange={set('civility')}><option value="">Non renseignée</option>{CIVILITIES.map((c) => <option key={c}>{c}</option>)}</select></label>
         <label className="suivi-text">Nom de jeune fille (si besoin)<input maxLength={200} value={f.maiden_name} onChange={set('maiden_name')}/></label>

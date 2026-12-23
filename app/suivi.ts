@@ -190,7 +190,8 @@ export function answerLines(a: Answers): [string, string][] {
 }
 
 export type SuiviFile = {
-  id: string; first: string; last: string; status: string; phone: string; arrival: string; created: string;
+  /** `incomplete` : ajoutée par un responsable, pas encore inscrite dans l'application. */
+  id: string; first: string; last: string; status: string; phone: string; incomplete: boolean; arrival: string; created: string;
   pilier: string | null; validated: string | null; declared: string | null;
   received_by: string; civility: string; maiden_name: string; address: string; country: string;
   born_again: string; bapteme: string; bapteme_date: string; bapteme_icc: string; courses: string;

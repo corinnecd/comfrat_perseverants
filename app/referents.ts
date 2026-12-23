@@ -4,7 +4,7 @@
  */
 export const PASTEURS = ['Pasteur Dina', 'Pasteur Jocelyne'];
 export const PILIERS = [
-  'Célestine', 'Dan', 'Joël', 'Francine', 'Felice', 'Gladys', 'Katy', 'Jordaline', 'Kassoum', 'Ursule', 'Lorraine', 'Ronine', 'Vanessa', 'Niqua',
+  'Célestine', 'Danjoël', 'Francine', 'Felice', 'Gladys', 'Katy', 'Jordaline', 'Kassoum', 'Ursule', 'Lorraine', 'Ronine', 'Vanessa', 'Niqua',
   'Bénédicte', 'Mélissa', 'Mila', 'Noranie', 'Mercia', 'Rachel', 'Stéphanie', 'Sylvie M', 'Isabelle', 'Yderne', 'Sylvie R', 'Belvina', 'Yves Marie', 'Corinne Diarra', 'Vida',
 ].sort((a, b) => a.localeCompare(b, 'fr'));
 export const REFERENTS = [...PASTEURS, ...PILIERS];
