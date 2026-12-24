@@ -4,6 +4,12 @@ export const AGE_RANGES = ['14 ans ou moins', '15 à 18 ans', '19 à 25 ans', '2
 export const CHILD_AGE_RANGES = ['Moins de 3 ans', '3 à 5 ans', '6 à 10 ans', '11 à 15 ans'] as const;
 /** Tranches des moins de 18 ans parmi les tranches adultes : date de naissance complète requise. */
 export const YOUNG_AGE_RANGES: readonly string[] = ['14 ans ou moins', '15 à 18 ans'];
+/** Filtre par tranche d'âge : l'âge exact s'il est connu, sinon la tranche déclarée. '' si rien n'est renseigné. */
+export function ageGroup(age: number | null, range: string | null | undefined): string {
+  if (age !== null) return AGE_RANGES[age <= 14 ? 0 : age <= 18 ? 1 : age <= 25 ? 2 : age <= 40 ? 3 : age <= 55 ? 4 : 5];
+  if (!range) return '';
+  return (CHILD_AGE_RANGES as readonly string[]).includes(range) ? AGE_RANGES[0] : range;
+}
 export const BIRTH_MONTHS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 /** Véhiculé(e) : 'oui' | 'non' | null (non renseigné). */
 export const VEHICLE_OPTIONS = [['oui', 'Oui'], ['non', 'Non']] as const;
