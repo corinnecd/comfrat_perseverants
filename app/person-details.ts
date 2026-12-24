@@ -1,13 +1,13 @@
 import {REFERENTS, REF_PREFIX} from './referents';
-/** Tranches d'âge du formulaire ICC. Adultes et jeunes : proposées à l'inscription. */
-export const ADULT_AGE_RANGES = ['18 à 24 ans', '25 à 30 ans', '31 à 40 ans', '41 à 50 ans', 'Plus de 50 ans'] as const;
+/** Tranches d'âge du formulaire ICC (« + de 50 ans » y est séparé en 51 à 55 et plus de 55). Adultes et jeunes : proposées à l'inscription. */
+export const ADULT_AGE_RANGES = ['18 à 24 ans', '25 à 30 ans', '31 à 40 ans', '41 à 50 ans', '51 à 55 ans', 'Plus de 55 ans'] as const;
 export const YOUTH_RANGE = 'Moins de 18 ans';
 export const AGE_RANGES = [YOUTH_RANGE, ...ADULT_AGE_RANGES] as const;
 /** Enfants enregistrés par un parent (« Moins de 6 mois » complète la liste ICC, qui commence à 6 mois). */
 export const CHILD_AGE_RANGES = ['Moins de 6 mois', '6 à 35 mois', '3 ans', '4 à 5 ans', '6 ans', '7 à 10 ans', '11 ans', '12 à 14 ans', YOUTH_RANGE] as const;
 /** Anciennes tranches, gardées sur les fiches existantes jusqu'à leur mise à jour : [âge minimum, âge maximum]. */
 export const OLD_AGE_RANGES: Record<string, [number, number]> = {
-  '14 ans ou moins': [0, 14], '15 à 18 ans': [15, 18], '19 à 25 ans': [19, 25], '26 à 40 ans': [26, 40], '41 à 55 ans': [41, 55], 'Plus de 55 ans': [56, 130],
+  '14 ans ou moins': [0, 14], '15 à 18 ans': [15, 18], '19 à 25 ans': [19, 25], '26 à 40 ans': [26, 40], '41 à 55 ans': [41, 55],
   'Moins de 3 ans': [0, 2], '3 à 5 ans': [3, 5], '6 à 10 ans': [6, 10], '11 à 15 ans': [11, 15],
 };
 export const isOldRange = (range: string | null | undefined) => !!range && range in OLD_AGE_RANGES;
@@ -16,7 +16,7 @@ export const YOUNG_AGE_RANGES: readonly string[] = [YOUTH_RANGE, '14 ans ou moin
 /** Âges couverts par chaque tranche, en mois : [début inclus, fin exclue]. */
 const RANGE_MONTHS: [string, number, number][] = [
   ['Moins de 6 mois', 0, 6], ['6 à 35 mois', 6, 36], ['3 ans', 36, 48], ['4 à 5 ans', 48, 72], ['6 ans', 72, 84], ['7 à 10 ans', 84, 132], ['11 ans', 132, 144], ['12 à 14 ans', 144, 180],
-  [YOUTH_RANGE, 180, 216], ['18 à 24 ans', 216, 300], ['25 à 30 ans', 300, 372], ['31 à 40 ans', 372, 492], ['41 à 50 ans', 492, 612], ['Plus de 50 ans', 612, 1572],
+  [YOUTH_RANGE, 180, 216], ['18 à 24 ans', 216, 300], ['25 à 30 ans', 300, 372], ['31 à 40 ans', 372, 492], ['41 à 50 ans', 492, 612], ['51 à 55 ans', 612, 672], ['Plus de 55 ans', 672, 1572],
 ];
 /**
  * Tranches auxquelles une personne peut appartenir, pour les filtres. Avec la date de naissance complète : une seule, exacte.

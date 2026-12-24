@@ -1,11 +1,11 @@
 import {agesOf, ageToRefine, parsePersonDetails} from '../app/person-details';
 const eq=(a:unknown,b:unknown,m:string)=>{if(JSON.stringify(a)!==JSON.stringify(b)){console.error('FAIL',m,a,b);process.exit(1);}};
 const at=(y:number,m=1,d=1)=>agesOf({birthday_day:d,birthday_month:m,birthday_year:y,age_range:'26 à 40 ans'},'2026-12-24')[0];
-eq([at(2008),at(2008,12,24),at(2008,12,25),at(2001,12,24),at(2002),at(1995),at(1985),at(1976),at(1975)],['18 à 24 ans','18 à 24 ans','Moins de 18 ans','25 à 30 ans','18 à 24 ans','31 à 40 ans','41 à 50 ans','41 à 50 ans','Plus de 50 ans'],'adultes et jeunes');
+eq([at(2008),at(2008,12,24),at(2008,12,25),at(2001,12,24),at(2002),at(1995),at(1985),at(1976),at(1975),at(1971),at(1970)],['18 à 24 ans','18 à 24 ans','Moins de 18 ans','25 à 30 ans','18 à 24 ans','31 à 40 ans','41 à 50 ans','41 à 50 ans','51 à 55 ans','51 à 55 ans','Plus de 55 ans'],'adultes et jeunes');
 eq([at(2026,8),at(2026,6,24),at(2024),at(2023),at(2021),at(2020),at(2016),at(2015),at(2012),at(2011)],['Moins de 6 mois','6 à 35 mois','6 à 35 mois','3 ans','4 à 5 ans','6 ans','7 à 10 ans','11 ans','12 à 14 ans','Moins de 18 ans'],'enfants');
 eq(agesOf({age_range:'26 à 40 ans'},'2026-12-24'),['25 à 30 ans','31 à 40 ans'],'ancienne tranche');
-eq(agesOf({age_range:'41 à 55 ans'},'2026-12-24'),['41 à 50 ans','Plus de 50 ans'],'ancienne tranche 2');
-eq(agesOf({age_range:'Plus de 55 ans'},'2026-12-24'),['Plus de 50 ans'],'ancienne tranche 3');
+eq(agesOf({age_range:'41 à 55 ans'},'2026-12-24'),['41 à 50 ans','51 à 55 ans'],'ancienne tranche 2');
+eq(agesOf({age_range:'Plus de 55 ans'},'2026-12-24'),['Plus de 55 ans'],'plus de 55 inchangé');
 eq(agesOf({age_range:'25 à 30 ans'},'2026-12-24'),['25 à 30 ans'],'nouvelle tranche');eq(agesOf({},'2026-12-24'),[],'vide');
 eq([ageToRefine({age_range:'26 à 40 ans'}),ageToRefine({age_range:'25 à 30 ans'}),ageToRefine({age_range:'26 à 40 ans',birthday_day:1,birthday_month:1,birthday_year:1990})],[true,false,false],'à préciser');
 eq(parsePersonDetails({age_range:'26 à 40 ans'}).age_range,'26 à 40 ans','ancienne valeur conservée');eq(parsePersonDetails({age_range:'18 à 24 ans'}).age_range,'18 à 24 ans','nouvelle valeur');
