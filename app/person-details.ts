@@ -49,7 +49,7 @@ export const serviceLabel = (serves: string | null | undefined, department: stri
 export function parseService(serves: unknown, department: unknown): {serves: 'oui' | 'non' | null; service_department: string | null} {
   if (serves === undefined || serves === null || serves === '') return {serves: null, service_department: null};
   if (serves === 'non') return {serves: 'non', service_department: null};
-  if (serves !== 'oui') throw Error('Je sers dans un département : répondez oui ou non.');
+  if (serves !== 'oui') throw Error('Dans quel département sers-tu ? Choisis « Je sers » ou « Je ne sers pas ».');
   const dept = typeof department === 'string' ? department.trim() : '';
   if (!dept) throw Error('Indiquez le département dans lequel vous servez.');
   if (dept.length > 200) throw Error('Le nom du département est trop long.');

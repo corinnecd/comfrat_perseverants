@@ -3,7 +3,7 @@ import {useState} from 'react';
 import {HandHeart} from 'lucide-react';
 
 /**
- * « Je sers dans un département ? » — Oui / Non, puis « Lequel ? » si Oui.
+ * « Dans quel département sers-tu ? » (service à l'église) — Je sers / Je ne sers pas, puis le nom du département.
  * Sans `value` : champs de formulaire classiques (name="serves" et name="service_department"), lus par FormData.
  * Avec `value` + `onChange` : champs contrôlés (formulaires de modification).
  */
@@ -23,9 +23,9 @@ export default function ServiceField({required = false, value, department, onCha
   const typeDept = (d: string) => { if (controlled) onChange!(serves, d); else setLocalDept(d); };
   return (
     <fieldset className="vehicle-field service-field">
-      <legend><HandHeart size={17}/> Je sers dans un département ?{!required && <small> (facultatif)</small>}</legend>
+      <legend><HandHeart size={17}/> Dans quel département sers-tu ?{!required && <small> (facultatif)</small>}</legend>
       <div className="vehicle-options">
-        {[['oui', 'Oui'], ['non', 'Non']].map(([v, l]) => (
+        {[['oui', 'Je sers'], ['non', 'Je ne sers pas']].map(([v, l]) => (
           <label key={v} className="vehicle-option">
             <input type="radio" name="serves" value={v} required={required} checked={serves === v} onChange={() => pick(v)}/>
             <span>{l}</span>
@@ -33,7 +33,7 @@ export default function ServiceField({required = false, value, department, onCha
         ))}
       </div>
       {serves === 'oui' && (
-        <label className="service-department">Si oui, lequel ?
+        <label className="service-department">Nom du département
           <input name="service_department" required maxLength={200} value={dept} onChange={(e) => typeDept(e.target.value)} placeholder="Ex. : accueil, louange, intercession, enfants…"/>
         </label>
       )}

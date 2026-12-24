@@ -5,6 +5,7 @@ import {downloadTablePdf, pdfFileName} from './pdf-export';
 import {dateLabel} from './dates';
 import {BIRTH_MONTHS, serviceLabel, vehicleLabel} from './person-details';
 import {computeAge} from './birthday-utils';
+import {departmentCode, departmentLabel} from './places';
 import {downloadCsv, escapeHtml, openPrintWindow} from './print-window';
 
 export type DirectoryRow = {
@@ -16,6 +17,7 @@ const birthday = (r: DirectoryRow) => r.birthday_day && r.birthday_month ? `${r.
 const ageOf = (r: DirectoryRow, asOf: string) => { const a = computeAge(r.birthday_day, r.birthday_month, r.birthday_year, asOf); return a !== null ? `${a} an${a > 1 ? 's' : ''}` : r.age_range || ''; };
 const veh = (r: DirectoryRow) => r.status === 'Enfant' ? '' : vehicleLabel(r.vehicle) || 'Non renseigné';
 const serv = (r: DirectoryRow) => r.status === 'Enfant' ? '' : serviceLabel(r.serves, r.service_department) || 'Non renseigné';
+const dept = (r: DirectoryRow) => departmentLabel(departmentCode(r.department || ''));
 const last = (r: DirectoryRow) => r.lastPresence ? dateLabel(r.lastPresence, {day: 'numeric', month: 'long', year: 'numeric'}) : '';
 
 /**
@@ -30,7 +32,7 @@ export default function DirectoryExport({title, filterLabel, rows}: {title: stri
   const count = `${sorted.length} personne${sorted.length > 1 ? 's' : ''}`;
 
   const text = `COM’FRAT — Les Persévérants\n${title} (${subtitle})\n${count}\n\n` + sorted.map((r, i) =>
-    `${i + 1}. ${r.first} ${r.last} — ${r.status}${r.parent ? ` (Parent : ${r.parent})` : ''}${r.note ? `\n   ${r.note}` : ''}${r.phone ? `\n   ${r.phone}` : ''}${veh(r) ? `\n   Véhiculé(e) : ${veh(r)}` : ''}`).join('\n');
+    `${i + 1}. ${r.first} ${r.last} — ${r.status}${r.parent ? ` (Parent : ${r.parent})` : ''}${r.note ? `\n   ${r.note}` : ''}${r.phone ? `\n   ${r.phone}` : ''}${r.city ? `\n   ${r.city}${dept(r) ? ` (${dept(r)})` : ''}` : ''}${veh(r) ? `\n   Véhiculé(e) : ${veh(r)}` : ''}`).join('\n');
 
   const flash = (m: string) => { setNotice(m); setTimeout(() => setNotice(''), 4000); };
   async function copy() {
@@ -50,7 +52,7 @@ export default function DirectoryExport({title, filterLabel, rows}: {title: stri
     try {
       await downloadTablePdf({
         title, subtitle, summary: count, landscape: true,
-        head: ['#', 'Nom', 'Statut', 'Téléphone', 'E-mail', 'Ville', 'Véhiculé(e)', 'Anniversaire', 'Âge', 'Dernière présence'],
+        head: ['#', 'Nom', 'Statut', 'Téléphone', 'E-mail', 'Habitation', 'Véhiculé(e)', 'Anniversaire', 'Âge', 'Dernière présence'],
         body: sorted.map((r, i) => [i + 1, `${r.first} ${r.last}${r.parent ? `\nParent : ${r.parent}` : ''}`, r.status, r.phone, r.email, [r.city, r.department].filter(Boolean).join(' · '), veh(r), birthday(r), ageOf(r, today), last(r)]),
         filename: pdfFileName(`${title}-${today}`),
         highlightRows: sorted.flatMap((r, i) => (r.status === 'Enfant' ? [i] : [])), highlightLegend: 'Enfants',
@@ -61,8 +63,8 @@ export default function DirectoryExport({title, filterLabel, rows}: {title: stri
   function excel() {
     const slug = title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     downloadCsv(`${slug}-${today}.csv`, [
-      ['Prénom', 'Nom', 'Statut', 'Téléphone', 'E-mail', 'Ville', 'Code postal', 'Véhiculé(e)', 'Sert dans un département', 'Suivi par', 'Anniversaire', 'Âge', 'Parent', 'Dernière présence', 'Remarque'],
-      ...sorted.map((r) => [r.first, r.last, r.status, r.phone, r.email, r.city, r.department, veh(r), serv(r), r.followed || '', birthday(r), ageOf(r, today), r.parent, r.lastPresence, r.note || '']),
+      ['Prénom', 'Nom', 'Statut', 'Téléphone', 'E-mail', 'Ville d’habitation', 'Code postal', 'Département d’habitation', 'Véhiculé(e)', 'Département de service (église)', 'Suivi par', 'Anniversaire', 'Âge', 'Parent', 'Dernière présence', 'Remarque'],
+      ...sorted.map((r) => [r.first, r.last, r.status, r.phone, r.email, r.city, r.department, dept(r), veh(r), serv(r), r.followed || '', birthday(r), ageOf(r, today), r.parent, r.lastPresence, r.note || '']),
     ]);
   }
 
