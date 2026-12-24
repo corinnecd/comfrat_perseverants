@@ -2,10 +2,12 @@
 import {useState} from 'react';
 import {Check, Download, FileUp, Info, Upload} from 'lucide-react';
 import {downloadCsv} from './print-window';
-import {IMPORT_HEADERS, columnFor} from './people-import';
+import {IMPORT_HEADERS, columnFor, type PlanLine} from './people-import';
 import type {Person} from './data';
 
-type Preview = {toImport: number; already: number; invalidCount: number; invalid: {line: number; reason: string}[]};
+type Preview = {lines: PlanLine[]};
+const several = (n: number) => (n > 1 ? 's' : '');
+const Names = ({lines, note = false}: {lines: PlanLine[]; note?: boolean}) => <ul className="import-names">{lines.map((l) => <li key={l.line}>{l.name || `Ligne ${l.line}`} <small>{note ? `ligne ${l.line} : ${l.note}` : l.email || 'sans e-mail'}</small></li>)}</ul>;
 
 /** Lit un CSV (séparateur ; ou ,) en tableau de lignes. */
 function parseCsv(text: string): string[][] {
@@ -46,10 +48,14 @@ export default function ImportPeople({pending, demo, onDone}: {pending: Person[]
   const [fileName, setFileName] = useState('');
   const [ignored, setIgnored] = useState<string[]>([]);
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [accepted, setAccepted] = useState<number[]>([]);
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [done, setDone] = useState('');
 
+  const of = (kind: PlanLine['kind']) => (preview?.lines || []).filter((l) => l.kind === kind);
+  const fresh = of('new'), known = of('known'), check = of('check'), invalid = of('invalid'), toImport = fresh.length + accepted.length;
+
   async function post(dryRun: boolean, data: Record<string, string>[]) {
-    const r = await fetch('/api/manage', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'importPeople', dryRun, rows: data})});
+    const r = await fetch('/api/manage', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'importPeople', dryRun, rows: data, accepted})});
     const b = (await r.json()) as Preview & {imported?: number; error?: string};
     if (!r.ok) throw Error(b.error || 'Import impossible.');
     return b;
@@ -59,7 +65,7 @@ export default function ImportPeople({pending, demo, onDone}: {pending: Person[]
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    setError(''); setDone(''); setPreview(null); setRows(null); setIgnored([]);
+    setError(''); setDone(''); setPreview(null); setRows(null); setIgnored([]); setAccepted([]);
     if (demo) { setError('Passez aux données réelles pour importer un fichier.'); return; }
     setBusy(true);
     try {
@@ -67,7 +73,7 @@ export default function ImportPeople({pending, demo, onDone}: {pending: Person[]
       if (table.length < 2) throw Error('Le fichier ne contient aucune ligne de données.');
       const headers = table[0].map((h) => String(h));
       const cols = headers.map((h) => columnFor(h));
-      if (!cols.includes('first') || !cols.includes('last') || !cols.includes('email')) throw Error('Colonnes « Prénom », « Nom » et « E-mail » introuvables sur la première ligne du fichier.');
+      if (!cols.includes('first') || !cols.includes('last')) throw Error('Colonnes « Nom » et « Prénom » introuvables sur la première ligne du fichier.');
       setIgnored(headers.filter((h, i) => h.trim() && !cols[i]));
       const data = table.slice(1).map((r) => Object.fromEntries(cols.flatMap((c, i) => (c ? [[c, String(r[i] ?? '').trim()]] : []))));
       setFileName(file.name); setRows(data);
@@ -77,7 +83,7 @@ export default function ImportPeople({pending, demo, onDone}: {pending: Person[]
 
   async function commit() {
     if (!rows || !preview) return;
-    if (!window.confirm(`Importer ${preview.toImport} personne${preview.toImport > 1 ? 's' : ''} depuis « ${fileName} » ?\n\nLes fiches existantes ne seront pas modifiées.`)) return;
+    if (!window.confirm(`Importer ${toImport} personne${several(toImport)} depuis « ${fileName} » ?\n\nLes fiches existantes ne seront pas modifiées.`)) return;
     setBusy(true); setError('');
     try {
       const b = await post(false, rows);
@@ -92,14 +98,15 @@ export default function ImportPeople({pending, demo, onDone}: {pending: Person[]
       <div className="card-heading">
         <div>
           <h2><FileUp size={18}/> Importer des membres</h2>
-          <p>Fichier Excel (.xlsx) ou CSV avec au minimum les colonnes Prénom, Nom et E-mail. Les fiches importées comptent dans les statistiques une fois complétées par la personne.</p>
+          <p>Fichier Excel (.xlsx) ou CSV avec les colonnes Nom, Prénom et, si vous l’avez, E-mail. Les personnes déjà inscrites sont ignorées. Les fiches importées comptent dans les statistiques une fois complétées par la personne. Pour les NA et NC, utilisez plutôt « Suivi NA / NC ».</p>
         </div>
         <span className="count-pill import-pill" title="Fiches importées en attente de complément">{pending.length} à compléter</span>
       </div>
       <div className="import-body">
         <div className="button-row">
           <label className={'primary import-file' + (busy ? ' disabled' : '')}><Upload size={16}/> {busy ? 'Lecture…' : 'Choisir un fichier'}<input type="file" accept=".xlsx,.csv" onChange={(e) => void choose(e)} disabled={busy} hidden/></label>
-          <button type="button" className="secondary" onClick={() => downloadCsv('modele-import-membres.csv', [IMPORT_HEADERS])}><Download size={16}/> Télécharger le modèle</button>
+          <button type="button" className="secondary" onClick={() => downloadCsv('modele-import-membres.csv', [['Nom', 'Prénom', 'E-mail']])}><Download size={16}/> Télécharger le modèle</button>
+          <button type="button" className="text-link" onClick={() => downloadCsv('modele-import-complet.csv', [IMPORT_HEADERS])}>Modèle avec toutes les colonnes</button>
         </div>
         {error && <p className="form-error" role="alert">{error}</p>}
         {done && <p className="children-notice" role="status"><Check size={16}/> {done}</p>}
@@ -107,19 +114,29 @@ export default function ImportPeople({pending, demo, onDone}: {pending: Person[]
           <div className="import-preview">
             <p><strong>Aperçu de « {fileName} »</strong> — rien n’est encore enregistré.</p>
             <ul>
-              <li><strong>{preview.toImport}</strong> personne{preview.toImport > 1 ? 's' : ''} à importer</li>
-              <li><strong>{preview.already}</strong> déjà présente{preview.already > 1 ? 's' : ''} dans l’application (ignorée{preview.already > 1 ? 's' : ''}, non modifiée{preview.already > 1 ? 's' : ''})</li>
-              <li><strong>{preview.invalidCount}</strong> ligne{preview.invalidCount > 1 ? 's' : ''} invalide{preview.invalidCount > 1 ? 's' : ''}{preview.invalidCount ? ' (ignorée' + (preview.invalidCount > 1 ? 's' : '') + ')' : ''}</li>
+              <li><strong>{fresh.length}</strong> nouvelle{several(fresh.length)} personne{several(fresh.length)} à importer</li>
+              <li><strong>{check.length}</strong> à vérifier</li>
+              <li><strong>{known.length}</strong> déjà inscrite{several(known.length)} ou en double (ignorée{several(known.length)}, non modifiée{several(known.length)})</li>
+              <li><strong>{invalid.length}</strong> ligne{several(invalid.length)} invalide{several(invalid.length)} (ignorée{several(invalid.length)})</li>
             </ul>
-            {preview.invalid.length > 0 && <details><summary>Voir les lignes invalides</summary><ul className="import-invalid">{preview.invalid.map((x) => <li key={x.line}>Ligne {x.line} : {x.reason}</li>)}</ul></details>}
+            {check.length > 0 && <div className="import-check">
+              <h3>À vérifier : est-ce la même personne ?</h3>
+              <p>Sans choix de votre part, ces personnes ne sont pas importées.</p>
+              {check.map((l) => { const on = accepted.includes(l.line); return <fieldset key={l.line} disabled={busy}><legend>{l.name} <small>{l.email || 'sans e-mail'}</small></legend><p>{l.note}</p><div>
+                <button type="button" aria-pressed={!on} onClick={() => setAccepted(accepted.filter((n) => n !== l.line))}>Même personne, ne pas importer</button>
+                <button type="button" aria-pressed={on} onClick={() => setAccepted([...accepted.filter((n) => n !== l.line), l.line])}>Autre personne, importer</button></div></fieldset>; })}
+            </div>}
+            {fresh.length > 0 && <details open={fresh.length <= 30}><summary>Voir les nouvelles personnes ({fresh.length})</summary><Names lines={fresh}/></details>}
+            {known.length > 0 && <details><summary>Voir les personnes ignorées ({known.length})</summary><Names lines={known} note/></details>}
+            {invalid.length > 0 && <details open><summary>Voir les lignes invalides ({invalid.length})</summary><Names lines={invalid} note/></details>}
             {ignored.length > 0 && <p className="import-note"><Info size={14}/> Colonnes ignorées : {ignored.join(', ')}</p>}
             <div className="button-row">
-              <button type="button" className="primary" disabled={busy || preview.toImport === 0} onClick={() => void commit()}><Check size={16}/> Importer {preview.toImport} personne{preview.toImport > 1 ? 's' : ''}</button>
-              <button type="button" className="secondary" disabled={busy} onClick={() => { setPreview(null); setRows(null); }}>Annuler</button>
+              <button type="button" className="primary" disabled={busy || toImport === 0} onClick={() => void commit()}><Check size={16}/> Importer {toImport} personne{several(toImport)}</button>
+              <button type="button" className="secondary" disabled={busy} onClick={() => { setPreview(null); setRows(null); setAccepted([]); }}>Annuler</button>
             </div>
           </div>
         )}
-        {pending.length > 0 && <details className="import-pending"><summary>{pending.length > 1 ? `Voir les ${pending.length} fiches à compléter` : 'Voir la fiche à compléter'}</summary><ul>{[...pending].sort((a, b) => a.last.localeCompare(b.last, 'fr')).map((p) => <li key={p.id}>{p.first} {p.last} <small>{p.email}</small></li>)}</ul></details>}
+        {pending.length > 0 && <details className="import-pending"><summary>{pending.length > 1 ? `Voir les ${pending.length} fiches à compléter` : 'Voir la fiche à compléter'}</summary><ul>{[...pending].sort((a, b) => a.last.localeCompare(b.last, 'fr')).map((p) => <li key={p.id}>{p.first} {p.last} <small>{p.email || 'sans e-mail'}</small></li>)}</ul></details>}
       </div>
     </section>
   );
