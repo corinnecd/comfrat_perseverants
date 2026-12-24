@@ -8,7 +8,7 @@ import {PASTEURS, PILIERS, REFERENTS} from './referents';
 import AddNewcomers from './suivi-ajout-view';
 import type {AddResult, NewRow} from './suivi-ajout';
 import {normText} from './people-import';
-import SuiviFiche, {stepLabel} from './suivi-fiche';
+import SuiviFiche, {SavedNotice, stepLabel} from './suivi-fiche';
 import {invitable, pendingSteps, relanceText, waLink, type SuiviFile} from './suivi';
 
 type Pilier = {name: string; phone: string; active: boolean; invited: boolean | null; relanced: string | null; requested: string | null};
@@ -33,7 +33,7 @@ function AssignRow({file, busy, onSave}: {file: SuiviFile; busy: boolean; onSave
 /** « Suivi NA / NC » : tableau de bord des responsables, par service (date d'arrivée à ICC). */
 export default function SuiviView({onCount}: {onCount: (n: number) => void}) {
   const [data, setData] = useState<Data | null>(null), [error, setError] = useState(''), [busy, setBusy] = useState(false);
-  const [service, setService] = useState(''), [openId, setOpenId] = useState(''), [link, setLink] = useState<{name: string; url: string} | null>(null), [invitee, setInvitee] = useState('');
+  const [service, setService] = useState(''), [openId, setOpenId] = useState(''), [savedId, setSavedId] = useState(''), [link, setLink] = useState<{name: string; url: string} | null>(null), [invitee, setInvitee] = useState('');
   const receive = useCallback((b: Data) => { setData(b); onCount(suiviTodo(b)); }, [onCount]);
   useEffect(() => {
     let live = true;
@@ -59,8 +59,8 @@ export default function SuiviView({onCount}: {onCount: (n: number) => void}) {
   }
   const act = async (body: Record<string, unknown>) => !!(await post(body));
   if (!data) return <section className="card suivi-panel"><p className="empty">{error || 'Chargement du suivi…'}</p></section>;
-  const file = data.files.find((f) => f.id === openId);
-  if (file) return <section className="card suivi-panel"><SuiviFiche key={file.id} file={file} busy={busy} error={error} act={act} onBack={() => { setOpenId(''); setError(''); }}/>
+  const file = data.files.find((f) => f.id === openId), savedOne = data.files.find((f) => f.id === savedId);
+  if (file) return <section className="card suivi-panel"><SuiviFiche key={file.id} file={file} busy={busy} error={error} act={act} onBack={() => { setSavedId(''); setOpenId(''); setError(''); }} onSaved={() => { setSavedId(file.id); setOpenId(''); setError(''); }}/>
     <details className="suivi-change"><summary>Changer le pilier ou la date d’arrivée</summary><AssignRow key={file.id + file.pilier + file.arrival} file={file} busy={busy} onSave={(pilier, arrival) => { if (!file.validated || window.confirm(`Enregistrer ce changement pour ${file.first} ?\n\nLes échéances seront recalculées et l’ancien pilier ne verra plus la fiche.`)) void post({action: 'assign', person: file.id, pilier, arrival}); }}/>{file.incomplete && <button type="button" className="text-link suivi-remove" disabled={busy} onClick={() => { if (window.confirm(`Retirer ${file.first} du suivi ?\n\nSa fiche et ses réponses seront supprimées définitivement.`)) void post({action: 'remove', person: file.id}).then((b) => { if (b) setOpenId(''); }); }}>Retirer cette personne, ajoutée par erreur</button>}</details></section>;
 
   const valid = data.files.filter((f) => f.validated), waiting = data.files.filter((f) => !f.validated);
@@ -111,6 +111,7 @@ export default function SuiviView({onCount}: {onCount: (n: number) => void}) {
         <div className="suivi-board-actions"><label>Service<select value={current} onChange={(e) => setService(e.target.value)}>{services.map((s) => <option key={s} value={s}>{dateLabel(s)}</option>)}<option value={ALL}>Tous les services</option></select></label>
           <button type="button" className="secondary" disabled={!files.length} onClick={() => void downloadTablePdf({title: 'Suivi des NA et NC', subtitle: title.replace(/^./, (c) => c.toUpperCase()), head: ['Indicateur', 'Valeur'], body: summary, filename: pdfFileName(base)}).catch(() => setError('Export PDF impossible. Réessayez.'))}><FileDown size={15}/> Exporter en PDF</button>
           <button type="button" className="secondary" disabled={!files.length} onClick={() => downloadCsv(base + '.csv', [HEAD, ...people, [], ...summary])}><FileSpreadsheet size={15}/> Exporter en Excel</button></div></div>
+      {savedOne && <SavedNotice name={`${savedOne.first} ${savedOne.last}`.trim()} onClose={() => setSavedId('')}/>}
       {error && <p className="form-error" role="alert">{error}</p>}
       {!data.reminders && <p className="suivi-note">Les rappels par e-mail ne sont pas encore activés : l’adresse Gmail dédiée reste à configurer dans Vercel.</p>}
       {requests.length > 0 && <p className="suivi-note">{requests.length > 1 ? 'Invitations demandées par' : 'Invitation demandée par'} <strong>{requests.map((p) => p.name).join(', ')}</strong>. <a href="#acces-piliers">Répondre</a></p>}

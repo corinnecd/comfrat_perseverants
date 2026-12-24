@@ -72,23 +72,15 @@ function StepForm({file, info, busy, act}: {file: SuiviFile; info: StepInfo; bus
 }
 
 /** Le bouton « Enregistrer » est en bas de page : la confirmation ou l'erreur est ramenée à l'écran. */
-const show = (el: HTMLElement | null) => el?.scrollIntoView({block: 'center'});
+export const show = (el: HTMLElement | null) => el?.scrollIntoView({block: 'center'});
 
-function InfosForm({file, spiritual, busy, act, onBack}: {file: SuiviFile; spiritual: boolean; busy: boolean; act: Act; onBack: () => void}) {
+function InfosForm({file, spiritual, busy, act, onSaved}: {file: SuiviFile; spiritual: boolean; busy: boolean; act: Act; onSaved: () => void}) {
   const [f, setF] = useState({received_by: file.received_by, civility: file.civility, maiden_name: file.maiden_name, address: file.address, country: file.country, born_again: file.born_again, bapteme: file.bapteme, bapteme_date: file.bapteme_date, bapteme_icc: file.bapteme_icc, courses: file.courses});
   const [who, setWho] = useState({first: file.first, last: file.last, phone: file.phone, status: file.status});
-  const [saved, setSaved] = useState(false);
   const setId = (k: keyof typeof who) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => { setWho({...who, [k]: e.target.value}); };
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => { setF({...f, [k]: e.target.value}); };
-  if (saved) return (
-    <div className="suivi-saved" role="status" ref={show}>
-      <strong><Check size={19}/> C’est enregistré</strong>
-      <p>Les informations de {`${file.first} ${file.last}`.trim()} sont à jour{file.phone && !spiritual ? `, avec le numéro ${file.phone}` : ''}.</p>
-      <div><button type="button" className="primary" onClick={onBack}>Retour à la liste</button><button type="button" className="secondary" onClick={() => setSaved(false)}>Modifier encore</button></div>
-    </div>
-  );
   return (
-    <form className="suivi-form" onSubmit={(e) => { e.preventDefault(); void act({action: 'infos', person: file.id, fields: f, ...(file.incomplete && !spiritual ? {identity: who} : {})}).then(setSaved); }}>
+    <form className="suivi-form" onSubmit={(e) => { e.preventDefault(); void act({action: 'infos', person: file.id, fields: f, ...(file.incomplete && !spiritual ? {identity: who} : {})}).then((ok) => { if (ok) onSaved(); }); }}>
       {spiritual ? <>
         <label className="suivi-text">Si né·e de nouveau, date<input type="date" max={parisDay()} value={f.born_again} onChange={set('born_again')}/></label>
         <Choices q={BAPTISM} answers={{bapteme: f.bapteme, bapteme_date: f.bapteme_date, bapteme_icc: f.bapteme_icc}} set={(a) => { setF({...f, bapteme: String(a.bapteme || ''), bapteme_date: String(a.bapteme_date || ''), bapteme_icc: String(a.bapteme_icc || '')}); }}/>
@@ -113,8 +105,13 @@ function InfosForm({file, spiritual, busy, act, onBack}: {file: SuiviFile; spiri
   );
 }
 
+/** Après l'enregistrement, la fiche se ferme et ce message s'affiche en haut de la liste. */
+export function SavedNotice({name, onClose}: {name: string; onClose: () => void}) {
+  return <div className="suivi-saved" role="status" ref={show}><strong><Check size={20}/> Modification bien enregistrée</strong><p>La fiche de {name} est à jour.</p><button type="button" className="primary" onClick={onClose}>OK</button></div>;
+}
+
 /** Fiche de suivi d'un NA ou NC : la même pour le pilier et pour les responsables. */
-export default function SuiviFiche({file, busy, error, act, onBack}: {file: SuiviFile; busy: boolean; error: string; act: Act; onBack: () => void}) {
+export default function SuiviFiche({file, busy, error, act, onBack, onSaved}: {file: SuiviFile; busy: boolean; error: string; act: Act; onBack: () => void; onSaved: () => void}) {
   const [tab, setTab] = useState<Tab>(file.journey.next?.key || 'Accueil');
   const info = isStep(tab) ? file.journey.steps.find((s) => s.key === tab)! : null;
   const tabs: [Tab, string, string][] = [['Accueil', file.received_by || file.civility ? 'Commencé' : 'À compléter', ''], ...file.journey.steps.map((s): [Tab, string, string] => [s.key, stepLabel(s), s.state]), ['Spirituel', 'À tout moment', '']];
@@ -128,7 +125,7 @@ export default function SuiviFiche({file, busy, error, act, onBack}: {file: Suiv
       <nav className="suivi-tabs" aria-label="Étapes du suivi">{tabs.map(([k, sub, state]) => <button key={k} type="button" aria-pressed={tab === k} className={state} onClick={() => setTab(k)}><strong>{k}</strong><small>{sub}</small></button>)}</nav>
       <div className="suivi-title"><h2>{info ? info.title : tab === 'Accueil' ? 'Accueil' : 'Parcours spirituel'}</h2><p>{info ? (info.done ? `Échéance : ${dateLabel(info.due)}.` : `À remplir pour le ${dateLabel(info.due)}.`) : 'À compléter quand tu as l’information. Aucun rappel n’est envoyé pour cette partie.'}</p></div>
       {error && <p key={error} className="form-error" role="alert" ref={show}>{error}</p>}
-      {info ? <StepForm key={file.id + tab + (info.done?.done_at || '')} file={file} info={info} busy={busy} act={act}/> : <InfosForm key={file.id + tab} file={file} spiritual={tab === 'Spirituel'} busy={busy} act={act} onBack={onBack}/>}
+      {info ? <StepForm key={file.id + tab + (info.done?.done_at || '')} file={file} info={info} busy={busy} act={act}/> : <InfosForm key={file.id + tab} file={file} spiritual={tab === 'Spirituel'} busy={busy} act={act} onSaved={onSaved}/>}
     </article>
   );
 }

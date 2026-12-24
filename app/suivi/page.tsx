@@ -2,7 +2,7 @@
 import {useCallback, useEffect, useState} from 'react';
 import {ArrowLeft, ArrowRight, Check, KeyRound, LayoutDashboard, LockKeyhole, MessageSquare} from 'lucide-react';
 import {dateLabel} from '../dates';
-import SuiviFiche, {stepLabel} from '../suivi-fiche';
+import SuiviFiche, {SavedNotice, stepLabel} from '../suivi-fiche';
 import {PASTEURS, PILIERS} from '../referents';
 import {INVITE_ANSWERS, invitable, inviteText, pendingSteps, waLink, waNumber, type SuiviFile} from '../suivi';
 
@@ -58,7 +58,7 @@ function ChangeCode() {
 /** Espace personnel du pilier : présence du dimanche et suivi de ses NA et NC. */
 export default function SuiviPage() {
   const [state, setState] = useState<State>({kind: 'loading'});
-  const [error, setError] = useState(''), [busy, setBusy] = useState(false), [openId, setOpenId] = useState('');
+  const [error, setError] = useState(''), [busy, setBusy] = useState(false), [openId, setOpenId] = useState(''), [savedId, setSavedId] = useState('');
   const [name, setName] = useState(''), [code, setCode] = useState(''), [email, setEmail] = useState(''), [phone, setPhone] = useState('');
 
   const load = useCallback(async () => {
@@ -115,8 +115,8 @@ export default function SuiviPage() {
     </section></main>
   );
 
-  const {data} = state, file = data.files.find((f) => f.id === openId);
-  if (file) return <main className="suivi-page"><SuiviFiche key={file.id} file={file} busy={busy} error={error} act={act} onBack={() => { setOpenId(''); setError(''); }}/><Exit team={data.team}/></main>;
+  const {data} = state, file = data.files.find((f) => f.id === openId), savedOne = data.files.find((f) => f.id === savedId);
+  if (file) return <main className="suivi-page"><SuiviFiche key={file.id} file={file} busy={busy} error={error} act={act} onBack={() => { setSavedId(''); setOpenId(''); setError(''); }} onSaved={() => { setSavedId(file.id); setOpenId(''); setError(''); }}/><Exit team={data.team}/></main>;
   const open = (id: string) => { setError(''); setOpenId(id); window.scrollTo(0, 0); };
   const todo = pendingSteps(data.files).sort((a, b) => b.step.late - a.step.late), todoIds = new Set(todo.map((t) => t.file.id));
   const rest = data.files.filter((f) => !todoIds.has(f.id)), active = data.files.filter((f) => !f.journey.closed);
@@ -126,6 +126,7 @@ export default function SuiviPage() {
     <main className="suivi-page">
       <header className="suivi-hero"><div><span>COM’FRAT &amp; SUIVI</span><button type="button" onClick={async () => { await call({action: 'logout'}); setName(''); await load(); }}><LockKeyhole size={14}/> Me déconnecter</button></div>
         <h1>Bonjour {data.pilier}, tu suis {active.length} personne{active.length > 1 ? 's' : ''}.</h1><p>{long(data.today).replace(/^./, (c) => c.toUpperCase())}. {todo.length ? `Il te reste ${todo.length} suivi${todo.length > 1 ? 's' : ''} à compléter.` : 'Tous tes suivis sont à jour, merci !'}</p></header>
+      {savedOne && <SavedNotice name={`${savedOne.first} ${savedOne.last}`.trim()} onClose={() => setSavedId('')}/>}
       {error && <p className="form-error" role="alert">{error}</p>}
       {guests.length > 0 && <section className={'suivi-invites' + (unasked ? '' : ' done')}><h2>{unasked ? 'As-tu invité tes bien-aimés NA/NC\u00a0?' : 'Invitations : tout est renseigné, merci !'}</h2>
         <p className="suivi-hint">Com’Frat du {long(data.sunday.day)}. {unasked ? `${unasked} personne${unasked > 1 ? 's' : ''} sans réponse. Une réponse par personne suffit.` : 'Tu peux encore modifier tes réponses jusqu’à dimanche.'}</p>
