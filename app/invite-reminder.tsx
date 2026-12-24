@@ -17,7 +17,7 @@ export default function InviteReminder() {
   if (!ask) return null;
   return (
     <aside className="invite-banner">
-      <p><strong>{ask.pilier}, as-tu invité tes NA et NC ?</strong> {ask.missing > 1 ? `${ask.missing} personnes sont` : 'Une personne est'} sans réponse de ta part pour la Com’Frat du {dateLabel(ask.day, {weekday: 'long', day: 'numeric', month: 'long'})}.</p>
+      <p><strong>{ask.pilier}, as-tu invité tes bien-aimés NA/NC&nbsp;?</strong> {ask.missing > 1 ? `${ask.missing} personnes sont` : 'Une personne est'} sans réponse de ta part pour la Com’Frat du {dateLabel(ask.day, {weekday: 'long', day: 'numeric', month: 'long'})}.</p>
       <a className="primary" href="/suivi">Répondre <ArrowRight size={16}/></a>
     </aside>
   );

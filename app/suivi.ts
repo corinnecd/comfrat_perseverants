@@ -232,7 +232,7 @@ export function waNumber(phone: string) {
 }
 export const waLink = (phone: string, text: string) => `https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(text)}`;
 
-/** « As-tu invité tes NA et NC ? » : une réponse par personne, du vendredi au dimanche. */
+/** « As-tu invité tes bien-aimés NA/NC ? » : une réponse par personne, du vendredi au dimanche. */
 export const INVITE_ANSWERS = [
   {key: 'viendra', label: 'Viendra'},
   {key: 'non', label: 'Ne viendra pas'},

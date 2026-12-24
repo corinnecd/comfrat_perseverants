@@ -127,7 +127,7 @@ export default function SuiviPage() {
       <header className="suivi-hero"><div><span>COM’FRAT &amp; SUIVI</span><button type="button" onClick={async () => { await call({action: 'logout'}); setName(''); await load(); }}><LockKeyhole size={14}/> Me déconnecter</button></div>
         <h1>Bonjour {data.pilier}, tu suis {active.length} personne{active.length > 1 ? 's' : ''}.</h1><p>{long(data.today).replace(/^./, (c) => c.toUpperCase())}. {todo.length ? `Il te reste ${todo.length} suivi${todo.length > 1 ? 's' : ''} à compléter.` : 'Tous tes suivis sont à jour, merci !'}</p></header>
       {error && <p className="form-error" role="alert">{error}</p>}
-      {guests.length > 0 && <section className={'suivi-invites' + (unasked ? '' : ' done')}><h2>{unasked ? 'As-tu invité tes NA et NC ?' : 'Invitations : tout est renseigné, merci !'}</h2>
+      {guests.length > 0 && <section className={'suivi-invites' + (unasked ? '' : ' done')}><h2>{unasked ? 'As-tu invité tes bien-aimés NA/NC\u00a0?' : 'Invitations : tout est renseigné, merci !'}</h2>
         <p className="suivi-hint">Com’Frat du {long(data.sunday.day)}. {unasked ? `${unasked} personne${unasked > 1 ? 's' : ''} sans réponse. Une réponse par personne suffit.` : 'Tu peux encore modifier tes réponses jusqu’à dimanche.'}</p>
         {guests.map((f) => <fieldset key={f.id} className="suivi-invite-row" disabled={busy}><legend>{f.first} {f.last}</legend>
           <div className="suivi-invite-answers">{INVITE_ANSWERS.map((a) => <button key={a.key} type="button" className={a.key} aria-pressed={f.invite === a.key} onClick={() => void act({action: 'invitation', person: f.id, day: data.sunday.day, value: a.key})}>{a.label}</button>)}</div>

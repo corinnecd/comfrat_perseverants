@@ -56,11 +56,11 @@ export function planReminders(files: SuiviFile[], sent: Mark[], contacts: Map<st
     const to = contacts.get(pilier);
     if (!to || (!fresh.length && !trigger.length && !askNow)) continue;
     const sections = [
-      ...(askNow ? [{title: `As-tu invité tes NA et NC à la Com’Frat du ${dateLabel(inviteDay!, {weekday: 'long', day: 'numeric', month: 'long'})} ?`, rows: ask.map((f): [string, string] => [f.first, f.invite ? 'pas encore contacté·e' : 'à inviter'])}] : []),
+      ...(askNow ? [{title: `As-tu invité tes bien-aimés NA/NC à la Com’Frat du ${dateLabel(inviteDay!, {weekday: 'long', day: 'numeric', month: 'long'})} ?`, rows: ask.map((f): [string, string] => [f.first, f.invite ? 'pas encore contacté·e' : 'à inviter'])}] : []),
       ...(fresh.length ? [{title: 'Personnes qui te sont confiées', rows: fresh.map((f): [string, string] => [`${f.first} (${f.status})`, f.journey.steps.filter((s) => s.state !== 'non_renseigne' && s.state !== 'fait').map((s) => `${s.key} le ${dateLabel(s.due, {day: 'numeric', month: 'short'})}`).join(', ')])}] : []),
       ...(open.length ? [{title: 'Suivis à compléter', rows: open.map((i): [string, string] => [`${i.file.first}, suivi ${i.step.key}`, when(i)])}] : []),
     ];
-    const subject = askNow ? `${pilier}, as-tu invité tes NA et NC pour dimanche ?` : open.length ? `${pilier}, ${plural(open.length, 'suivi t’attend', 'suivis t’attendent')}` : `${pilier}, ${plural(fresh.length, 'personne t’est confiée', 'personnes te sont confiées')}`;
+    const subject = askNow ? `${pilier}, as-tu invité tes bien-aimés NA/NC pour dimanche ?` : open.length ? `${pilier}, ${plural(open.length, 'suivi t’attend', 'suivis t’attendent')}` : `${pilier}, ${plural(fresh.length, 'personne t’est confiée', 'personnes te sont confiées')}`;
     mails.push({
       mail: compose(to, subject, `Bonjour ${pilier}, merci de prendre soin des personnes qui te sont confiées.`, sections, askNow ? 'Répondre' : 'Ouvrir mes suivis', SITE + '/suivi', (askNow ? 'Une réponse par personne suffit, même si tu n’as pas pu la joindre. ' : '') + (askNow && !open.length ? '' : 'Pour les suivis, si la personne ne répond pas, choisis « Ne répond pas » : ton suivi sera bien compté. En cas de retard, un rappel est envoyé tous les 3 jours.')),
       marks: [...(askNow ? ask.map((f) => ({person: f.id, step: 'INV', kind: 'invitation', day: today})) : []), ...fresh.map((f) => ({person: f.id, step: 'J0', kind: 'accueil', day: today})), ...open.map((i) => ({person: i.file.id, step: i.step.key, kind: i.diff < 0 ? 'avant' : 'rappel', day: today}))],
