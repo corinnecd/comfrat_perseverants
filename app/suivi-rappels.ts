@@ -1,11 +1,13 @@
 import {db} from '../db/raw';
 import {appEnv} from './env';
-import {dateLabel} from './dates';
+import {dateLabel, parisDay} from './dates';
 import {loadFiles} from './suivi-store';
 import {ALERT_AFTER, REMIND_BEFORE, REMIND_EVERY, addDays, diffDays, invitable, type StepInfo, type SuiviFile} from './suivi';
 
 /** Rappels automatiques par e-mail, envoyés une fois par jour (voir vercel.json et /api/suivi/rappels). */
 export const SITE = 'https://comfratperseverants.vercel.app';
+/** Aucun e-mail avant ce jour (décision de Corinne : début la semaine du 28 décembre 2026). */
+export const MAILS_FROM = '2026-12-28';
 export type Mail = {to: string; subject: string; text: string; html: string};
 type Sender = (m: Mail) => Promise<void>;
 type Item = {file: SuiviFile; step: StepInfo; diff: number};
@@ -76,6 +78,7 @@ export function planReminders(files: SuiviFile[], sent: Mark[], contacts: Map<st
 export async function sendReminders() {
   if (!remindersConfigured()) return {configured: false, sent: 0, failed: 0};
   const d = db(), now = new Date();
+  if (parisDay(now) < MAILS_FROM) return {configured: true, sent: 0, failed: 0, paused: true};
   // Verrou de 10 minutes : Vercel peut déclencher deux fois la même tâche.
   const lock = await d.prepare("INSERT INTO settings(key,value) VALUES('suivi_rappels_verrou',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value WHERE settings.value<?").bind(now.toISOString(), new Date(now.getTime() - 600000).toISOString()).run();
   if (!lock.meta.changes) return {configured: true, sent: 0, failed: 0, busy: true};
