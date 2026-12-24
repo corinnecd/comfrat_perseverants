@@ -1,4 +1,4 @@
-import {parisDay} from './dates';
+import {dateLabel, parisDay} from './dates';
 
 /**
  * Suivi des NA et NC sur 90 jours (J7, J30, J60, J90) : questions, échéances et règles.
@@ -196,6 +196,8 @@ export type SuiviFile = {
   received_by: string; civility: string; maiden_name: string; address: string; country: string;
   born_again: string; bapteme: string; bapteme_date: string; bapteme_icc: string; courses: string;
   journey: Journey; presence: 'present' | 'absent' | null; presenceMode: string | null; comfrat: {present: number; total: number};
+  /** Réponse du pilier pour le dimanche concerné (voir inviteSunday), ou null. */
+  invite: InviteAnswer | null;
 };
 export const PERSON_FIELDS = ['received_by', 'civility', 'maiden_name', 'address', 'country', 'born_again', 'bapteme', 'bapteme_date', 'bapteme_icc', 'courses'] as const;
 export const CIVILITIES = ['Madame', 'Monsieur'];
@@ -229,6 +231,26 @@ export function waNumber(phone: string) {
   return /^\d{8,15}$/.test(n) ? n : '';
 }
 export const waLink = (phone: string, text: string) => `https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(text)}`;
+
+/** « As-tu invité tes NA et NC ? » : une réponse par personne, du vendredi au dimanche. */
+export const INVITE_ANSWERS = [
+  {key: 'viendra', label: 'Viendra'},
+  {key: 'non', label: 'Ne viendra pas'},
+  {key: 'sans_reponse', label: 'Contacté·e, sans réponse'},
+  {key: 'a_contacter', label: 'Pas encore contacté·e'},
+] as const;
+export type InviteAnswer = (typeof INVITE_ANSWERS)[number]['key'];
+export const isInviteAnswer = (v: unknown): v is InviteAnswer => INVITE_ANSWERS.some((a) => a.key === v);
+/** Dimanche concerné : celui qui vient du vendredi au dimanche (question ouverte), sinon le dernier passé. */
+export function inviteSunday(today = parisDay()) {
+  const w = new Date(today + 'T12:00:00Z').getUTCDay();
+  return w >= 5 ? {day: addDays(today, 7 - w), open: true} : {day: addDays(today, -w), open: w === 0};
+}
+/** Prochain dimanche (aujourd'hui compris) : celui qu'un responsable peut annoncer « sans Com'Frat », dès le lundi. */
+export const nextSunday = (today = parisDay()) => addDays(today, (7 - new Date(today + 'T12:00:00Z').getUTCDay()) % 7);
+/** Personnes encore suivies, que leur pilier peut inviter. */
+export const invitable = (files: SuiviFile[]) => files.filter((f) => f.validated && !f.journey.closed);
+export const inviteText = (first: string, pilier: string, day: string) => `Bonjour ${first}, c’est ${pilier}, de la famille Les Persévérants. J’aimerais t’inviter à notre Com’Frat du ${dateLabel(day, {weekday: 'long', day: 'numeric', month: 'long'})}, après le culte. Seras-tu des nôtres ?`;
 
 /** Étapes à remplir maintenant (jour même ou en retard) d'une liste de fiches attribuées. */
 export const pendingSteps = (files: SuiviFile[]) => files.flatMap((f) => (f.validated ? f.journey.steps.filter((s) => s.state === 'retard' || s.state === 'aujourdhui').map((s) => ({file: f, step: s})) : []));

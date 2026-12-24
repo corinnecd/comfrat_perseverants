@@ -2,7 +2,7 @@ import {db} from '../db/raw';
 import {appEnv} from './env';
 import {dateLabel} from './dates';
 import {loadFiles} from './suivi-store';
-import {ALERT_AFTER, REMIND_BEFORE, REMIND_EVERY, diffDays, type StepInfo, type SuiviFile} from './suivi';
+import {ALERT_AFTER, REMIND_BEFORE, REMIND_EVERY, addDays, diffDays, invitable, type StepInfo, type SuiviFile} from './suivi';
 
 /** Rappels automatiques par e-mail, envoyés une fois par jour (voir vercel.json et /api/suivi/rappels). */
 export const SITE = 'https://comfratperseverants.vercel.app';
@@ -36,7 +36,7 @@ function compose(to: string, subject: string, hello: string, sections: {title: s
 }
 
 /** Décide des messages du jour à partir des fiches et de ce qui a déjà été envoyé. Sans envoi : testable seul. */
-export function planReminders(files: SuiviFile[], sent: Mark[], contacts: Map<string, string>, alertTo: string, today: string) {
+export function planReminders(files: SuiviFile[], sent: Mark[], contacts: Map<string, string>, alertTo: string, today: string, inviteDay: string | null = null) {
   const mails: {mail: Mail; marks: Mark[]}[] = [], alerts: Item[] = [];
   const last = (f: string, s: string, kinds: string[]) => sent.filter((m) => m.person === f && m.step === s && kinds.includes(m.kind)).map((m) => m.day).sort().at(-1);
   const active = files.filter((f) => f.validated && f.pilier && !f.journey.closed);
@@ -50,16 +50,20 @@ export function planReminders(files: SuiviFile[], sent: Mark[], contacts: Map<st
       return i.diff === 0 ? l !== today : !l || diffDays(today, l) >= REMIND_EVERY;
     });
     for (const i of open) if (i.diff >= ALERT_AFTER && !last(i.file.id, i.step.key, ['alerte'])) alerts.push(i);
+    // Invitations : le vendredi à toute personne sans réponse ; le samedi, aussi à celles « pas encore contactées ». Rien le dimanche.
+    const ask = inviteDay && today < inviteDay ? invitable(mine).filter((f) => !f.invite || (f.invite === 'a_contacter' && today === addDays(inviteDay, -1))) : [];
+    const askNow = ask.some((f) => last(f.id, 'INV', ['invitation']) !== today);
     const to = contacts.get(pilier);
-    if (!to || (!fresh.length && !trigger.length)) continue;
+    if (!to || (!fresh.length && !trigger.length && !askNow)) continue;
     const sections = [
+      ...(askNow ? [{title: `As-tu invité tes NA et NC à la Com’Frat du ${dateLabel(inviteDay!, {weekday: 'long', day: 'numeric', month: 'long'})} ?`, rows: ask.map((f): [string, string] => [f.first, f.invite ? 'pas encore contacté·e' : 'à inviter'])}] : []),
       ...(fresh.length ? [{title: 'Personnes qui te sont confiées', rows: fresh.map((f): [string, string] => [`${f.first} (${f.status})`, f.journey.steps.filter((s) => s.state !== 'non_renseigne' && s.state !== 'fait').map((s) => `${s.key} le ${dateLabel(s.due, {day: 'numeric', month: 'short'})}`).join(', ')])}] : []),
       ...(open.length ? [{title: 'Suivis à compléter', rows: open.map((i): [string, string] => [`${i.file.first}, suivi ${i.step.key}`, when(i)])}] : []),
     ];
-    const subject = open.length ? `${pilier}, ${plural(open.length, 'suivi t’attend', 'suivis t’attendent')}` : `${pilier}, ${plural(fresh.length, 'personne t’est confiée', 'personnes te sont confiées')}`;
+    const subject = askNow ? `${pilier}, as-tu invité tes NA et NC pour dimanche ?` : open.length ? `${pilier}, ${plural(open.length, 'suivi t’attend', 'suivis t’attendent')}` : `${pilier}, ${plural(fresh.length, 'personne t’est confiée', 'personnes te sont confiées')}`;
     mails.push({
-      mail: compose(to, subject, `Bonjour ${pilier}, merci de prendre soin des personnes qui te sont confiées.`, sections, 'Ouvrir mes suivis', SITE + '/suivi', 'Si la personne ne répond pas, choisis « Ne répond pas » : ton suivi sera bien compté. En cas de retard, un rappel est envoyé tous les 3 jours.'),
-      marks: [...fresh.map((f) => ({person: f.id, step: 'J0', kind: 'accueil', day: today})), ...open.map((i) => ({person: i.file.id, step: i.step.key, kind: i.diff < 0 ? 'avant' : 'rappel', day: today}))],
+      mail: compose(to, subject, `Bonjour ${pilier}, merci de prendre soin des personnes qui te sont confiées.`, sections, askNow ? 'Répondre' : 'Ouvrir mes suivis', SITE + '/suivi', (askNow ? 'Une réponse par personne suffit, même si tu n’as pas pu la joindre. ' : '') + (askNow && !open.length ? '' : 'Pour les suivis, si la personne ne répond pas, choisis « Ne répond pas » : ton suivi sera bien compté. En cas de retard, un rappel est envoyé tous les 3 jours.')),
+      marks: [...(askNow ? ask.map((f) => ({person: f.id, step: 'INV', kind: 'invitation', day: today})) : []), ...fresh.map((f) => ({person: f.id, step: 'J0', kind: 'accueil', day: today})), ...open.map((i) => ({person: i.file.id, step: i.step.key, kind: i.diff < 0 ? 'avant' : 'rappel', day: today}))],
     });
   }
   if (alerts.length && alertTo) mails.push({
@@ -75,12 +79,12 @@ export async function sendReminders() {
   // Verrou de 10 minutes : Vercel peut déclencher deux fois la même tâche.
   const lock = await d.prepare("INSERT INTO settings(key,value) VALUES('suivi_rappels_verrou',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value WHERE settings.value<?").bind(now.toISOString(), new Date(now.getTime() - 600000).toISOString()).run();
   if (!lock.meta.changes) return {configured: true, sent: 0, failed: 0, busy: true};
-  const {files, today} = await loadFiles();
+  const {files, today, sunday} = await loadFiles();
   const [marks, piliers] = await Promise.all([
     d.prepare('SELECT person,step,kind,day FROM suivi_reminders').all<Mark>(),
     d.prepare("SELECT name,email FROM suivi_piliers WHERE code_hash IS NOT NULL AND email<>''").all<{name: string; email: string}>(),
   ]);
-  const plan = planReminders(files, marks.results, new Map(piliers.results.map((p) => [p.name, p.email])), appEnv().SUIVI_ALERT_EMAIL?.trim() || '', today);
+  const plan = planReminders(files, marks.results, new Map(piliers.results.map((p) => [p.name, p.email])), appEnv().SUIVI_ALERT_EMAIL?.trim() || '', today, sunday.open ? sunday.day : null);
   if (!plan.length) return {configured: true, sent: 0, failed: 0};
   const send = await smtp();
   let sent = 0, failed = 0;

@@ -11,7 +11,7 @@ Application mobile-first de gestion des présences et d’accueil de la Com’Fr
 - Prières et témoignages protégés par leur propre code, exportables (copie, e-mail, WhatsApp, PDF).
 - Événements ponctuels (culte du matin, service…) : QR, scan et liste de présents propres à chaque événement, à part des statistiques de la Com’Frat.
 - Exports de la liste des présents (copie, e-mail, WhatsApp, PDF, Excel) et récap des statistiques pour n’importe quelle rencontre passée.
-- Suivi des NA et NC sur 90 jours (J7, J30, J60, J90) : espace personnel des piliers sur `/suivi` (invitation, puis code à 6 chiffres), attribution validée par un responsable, tableau de bord par service, rappels par e-mail et messages WhatsApp préparés.
+- Suivi des NA et NC sur 90 jours (J7, J30, J60, J90) : espace personnel des piliers sur `/suivi` (invitation, puis code à 6 chiffres), attribution validée par un responsable, tableau de bord par service, rappels par e-mail et messages WhatsApp préparés. Du vendredi au dimanche, chaque pilier indique s’il a invité ses NA et NC à la Com’Frat (question dans l’application, e-mail le vendredi, relance le samedi).
 
 ## Hébergement
 

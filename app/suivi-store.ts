@@ -4,11 +4,12 @@ import {normText} from './people-import';
 import type {NewRow} from './suivi-ajout';
 import {teamMeetingDay} from './checkin-session';
 import {REFERENTS, REF_PREFIX} from './referents';
-import {SUIVI_SINCE, SUIVI_STATUSES, cleanAnswers, cleanPersonFields, isDay, isStep, journey, questionsFor, type Answers, type StepRow, type SuiviFile} from './suivi';
+import {SUIVI_SINCE, SUIVI_STATUSES, cleanAnswers, cleanPersonFields, inviteSunday, nextSunday, isDay, isInviteAnswer, isStep, journey, questionsFor, type Answers, type InviteAnswer, type StepRow, type SuiviFile} from './suivi';
 
 /** Erreur affichable telle quelle à l'utilisateur. */
 export class SuiviError extends Error { constructor(message: string, readonly status = 400, readonly details: Record<string, unknown> = {}) { super(message); } }
 const guard = <T,>(fn: () => T): T => { try { return fn(); } catch (e) { throw new SuiviError((e as Error).message); } };
+const NO_MEETING = 'sans_comfrat:';
 const statusMarks = SUIVI_STATUSES.map(() => '?').join(',');
 
 type Row = {id: string; first: string; last: string; status: string; phone: string; pcreated: string; created: string; to_complete: string | null; followed_by: string | null; arrival: string; pilier: string | null; validated: string | null; received_by: string; civility: string; maiden_name: string; address: string; country: string; born_again: string; bapteme: string; bapteme_date: string; bapteme_icc: string; courses: string};
@@ -42,6 +43,13 @@ export async function loadFiles(opts: {pilier?: string; person?: string} = {}) {
     d.prepare('SELECT person FROM suivi_absences WHERE present=0 AND day=?').bind(meetingDay).all<{person: string}>(),
   ]);
   const days = (await d.prepare('SELECT DISTINCT day FROM attendance WHERE day>=? AND day<=?').bind(SUIVI_SINCE, today).all<{day: string}>()).results.map((x) => x.day);
+  // Invitations du dimanche concerné, et dimanches sans Com'Frat signalés par un responsable.
+  const sunday = inviteSunday(today), next = nextSunday(today);
+  const [asked, off] = await Promise.all([
+    d.prepare('SELECT person,answer FROM suivi_invitations WHERE day=?').bind(sunday.day).all<{person: string; answer: InviteAnswer}>(),
+    d.prepare('SELECT key FROM settings WHERE key IN (?,?,?)').bind(NO_MEETING + next, NO_MEETING + sunday.day, NO_MEETING + meetingDay).all<{key: string}>(),
+  ]);
+  const answers = new Map(asked.results.map((x) => [x.person, x.answer])), cancelled = off.results.map((x) => x.key.slice(NO_MEETING.length));
   const absent = new Set(abs.results.map((x) => x.person));
   const files = rows.results.map((r): SuiviFile => {
     const mine = att.results.filter((a) => a.person === r.id), here = mine.find((a) => a.day === meetingDay);
@@ -53,23 +61,30 @@ export async function loadFiles(opts: {pilier?: string; person?: string} = {}) {
       id: r.id, first: r.first, last: r.last, status: r.status, phone: r.phone, incomplete: !!r.to_complete, arrival: r.arrival, created, pilier: r.pilier, validated: r.validated, declared: declaredName(r.followed_by),
       received_by: r.received_by, civility: r.civility, maiden_name: r.maiden_name, address: r.address, country: r.country, born_again: r.born_again, bapteme: r.bapteme, bapteme_date: r.bapteme_date, bapteme_icc: r.bapteme_icc, courses: r.courses,
       journey: journey(r.arrival, created, done, today), presence: here ? 'present' : absent.has(r.id) ? 'absent' : null, presenceMode: here?.mode || null,
-      comfrat: {present: mine.filter((a) => since.includes(a.day)).length, total: since.length},
+      comfrat: {present: mine.filter((a) => since.includes(a.day)).length, total: since.length}, invite: answers.get(r.id) || null,
     };
   });
-  return {files, meetingDay, today};
+  return {files, meetingDay, today, cancelled, next, sunday: {day: sunday.day, open: sunday.open && !cancelled.includes(sunday.day)}};
+}
+
+/** Annonce (ou rétablit) « Pas de Com'Frat ce dimanche » : ni question, ni e-mail d'invitation. N'efface aucune réponse. */
+export async function setNoMeeting(body: Record<string, unknown>) {
+  if (typeof body.off !== 'boolean' || body.day !== nextSunday()) throw new SuiviError('Ce dimanche a changé. Rechargez la page.', 409);
+  if (body.off) await db().prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO NOTHING').bind(NO_MEETING + body.day, new Date().toISOString()).run();
+  else await db().prepare('DELETE FROM settings WHERE key=?').bind(NO_MEETING + body.day).run();
 }
 
 async function oneFile(person: unknown, pilier?: string) {
   if (typeof person !== 'string' || !person || person.length > 100) throw new SuiviError('Fiche introuvable.', 404);
-  const {files, meetingDay, today} = await loadFiles({person, pilier});
+  const {files, meetingDay, today, sunday} = await loadFiles({person, pilier});
   if (!files[0]) throw new SuiviError('Cette fiche ne fait pas partie de tes suivis.', 404);
-  return {file: files[0], meetingDay, today};
+  return {file: files[0], meetingDay, today, sunday};
 }
 
 /** Actions communes au pilier (`pilier` = son nom, limité à ses fiches) et aux responsables (`pilier` absent). */
 export async function fileAction(body: Record<string, unknown>, author: string, pilier?: string) {
   const d = db(), now = new Date().toISOString();
-  const {file, meetingDay, today} = await oneFile(body.person, pilier);
+  const {file, meetingDay, today, sunday} = await oneFile(body.person, pilier);
   if (body.action === 'step') {
     if (!isStep(body.step)) throw new SuiviError('Étape inconnue.');
     const key = body.step, info = file.journey.steps.find((s) => s.key === key)!;
@@ -94,6 +109,11 @@ export async function fileAction(body: Record<string, unknown>, author: string, 
       await unique(() => d.prepare('UPDATE people SET first=?,last=?,phone=?,status=? WHERE id=? AND to_complete IS NOT NULL').bind(p.first, p.last, p.phone, p.status, file.id).run());
     }
     await d.prepare('UPDATE suivi_files SET received_by=?,civility=?,maiden_name=?,address=?,country=?,born_again=?,bapteme=?,bapteme_date=?,bapteme_icc=?,courses=? WHERE person=?').bind(f.received_by, f.civility, f.maiden_name, f.address, f.country, f.born_again, f.bapteme, f.bapteme_date, f.bapteme_icc, f.courses, file.id).run();
+  } else if (body.action === 'invitation') {
+    if (!sunday.open || body.day !== sunday.day) throw new SuiviError('Tu peux répondre du vendredi au dimanche. Recharge la page.', 409);
+    if (!file.validated || file.journey.closed) throw new SuiviError('Le parcours de cette personne est terminé.', 409);
+    if (!isInviteAnswer(body.value)) throw new SuiviError('Choisis une réponse.');
+    await d.prepare('INSERT INTO suivi_invitations(person,day,answer,author,time) VALUES(?,?,?,?,?) ON CONFLICT(person,day) DO UPDATE SET answer=excluded.answer,author=excluded.author,time=excluded.time').bind(file.id, sunday.day, body.value, author, now).run();
   } else if (body.action === 'presence') {
     if (meetingDay > today) throw new SuiviError('La Com’Frat n’a pas encore eu lieu. Reviens dimanche.', 409);
     if (body.day !== meetingDay) throw new SuiviError('La rencontre a changé. Recharge la page.', 409);
@@ -174,7 +194,8 @@ export async function mergeNewcomer(body: Record<string, unknown>) {
     d.prepare('DELETE FROM suivi_files WHERE person=?').bind(target.id),
     d.prepare('DELETE FROM suivi_absences WHERE person=?').bind(target.id),
     d.prepare('DELETE FROM suivi_reminders WHERE person=?').bind(target.id),
-    ...['suivi_files', 'suivi_steps', 'suivi_absences', 'suivi_reminders'].map((t) => d.prepare(`UPDATE ${t} SET person=? WHERE person=?`).bind(target.id, from.id)),
+    d.prepare('DELETE FROM suivi_invitations WHERE person=?').bind(target.id),
+    ...['suivi_files', 'suivi_steps', 'suivi_absences', 'suivi_reminders', 'suivi_invitations'].map((t) => d.prepare(`UPDATE ${t} SET person=? WHERE person=?`).bind(target.id, from.id)),
     d.prepare("UPDATE suivi_files SET civility=CASE WHEN civility='' THEN ? ELSE civility END WHERE person=?").bind(target.civility, target.id),
     d.prepare('INSERT INTO person_details(person,followed_by) VALUES(?,?) ON CONFLICT(person) DO UPDATE SET followed_by=excluded.followed_by').bind(target.id, REF_PREFIX + from.pilier),
     d.prepare('INSERT INTO followups(person,note,updated,recontacted) SELECT ?,note,updated,recontacted FROM followups WHERE person=? ON CONFLICT(person) DO UPDATE SET recontacted=COALESCE(followups.recontacted,excluded.recontacted)').bind(target.id, from.id),

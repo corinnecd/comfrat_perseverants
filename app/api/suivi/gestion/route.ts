@@ -1,7 +1,7 @@
 import {db} from '../../../../db/raw';
 import {hasTeamAccess} from '../../../feedback-access';
 import {createInvite, revokePilier} from '../../../suivi-access';
-import {SuiviError, addNewcomers, assign, fileAction, loadFiles, mergeNewcomer, removeNewcomer} from '../../../suivi-store';
+import {SuiviError, addNewcomers, assign, fileAction, loadFiles, mergeNewcomer, removeNewcomer, setNoMeeting} from '../../../suivi-store';
 import {remindersConfigured} from '../../../suivi-rappels';
 
 export const dynamic = 'force-dynamic';
@@ -36,6 +36,7 @@ export async function POST(req: Request) {
     let invite: string | undefined;
     if (b.action === 'assign') await assign(b);
     else if (b.action === 'add') await addNewcomers(b);
+    else if (b.action === 'noMeeting') await setNoMeeting(b);
     else if (b.action === 'remove') await removeNewcomer(b);
     else if (b.action === 'merge') await mergeNewcomer(b);
     else if (b.action === 'invite') invite = await createInvite(b.name);

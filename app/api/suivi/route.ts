@@ -1,5 +1,6 @@
 import {activate, activatedPiliers, changeCode, closeSession, currentPilier, inviteOwner, login, renewSession, requestInvite} from '../../suivi-access';
 import {hasTeamAccess} from '../../feedback-access';
+import {invitable, inviteSunday} from '../../suivi';
 import {SuiviError, fileAction, loadFiles} from '../../suivi-store';
 
 export const dynamic = 'force-dynamic';
@@ -13,6 +14,13 @@ const failure = (e: unknown) => {
 /** Espace pilier : uniquement les NA et NC qui lui sont attribués. */
 export async function GET(req: Request) {
   try {
+    // Accueil de la Com'Frat : seulement un nombre, et aucune lecture de la base sans appareil reconnu.
+    if (new URL(req.url).searchParams.has('invitations')) {
+      const name = await currentPilier(req);
+      if (!name || !inviteSunday().open) return json({missing: 0});
+      const {files, sunday} = await loadFiles({pilier: name});
+      return json({pilier: name, day: sunday.day, missing: sunday.open ? invitable(files).filter((f) => !f.invite).length : 0});
+    }
     const pilier = await currentPilier(req);
     if (!pilier) return json({pilier: null, names: await activatedPiliers()});
     // `team` : ce navigateur a aussi l'accès responsable, on lui propose donc le tableau de bord.

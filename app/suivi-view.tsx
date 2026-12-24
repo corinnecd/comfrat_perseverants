@@ -9,12 +9,12 @@ import AddNewcomers from './suivi-ajout-view';
 import type {AddResult, NewRow} from './suivi-ajout';
 import {normText} from './people-import';
 import SuiviFiche, {stepLabel} from './suivi-fiche';
-import {pendingSteps, relanceText, waLink, type SuiviFile} from './suivi';
+import {invitable, pendingSteps, relanceText, waLink, type SuiviFile} from './suivi';
 
 type Pilier = {name: string; phone: string; active: boolean; invited: boolean | null; relanced: string | null; requested: string | null};
 /** Pastille du menu : suivis à remplir, attributions à valider et demandes d'invitation. */
 export const suiviTodo = (b: {files: SuiviFile[]; piliers: {requested: string | null}[]}) => pendingSteps(b.files).length + b.files.filter((f) => !f.validated).length + b.piliers.filter((p) => p.requested).length;
-type Data = {files: SuiviFile[]; piliers: Pilier[]; meetingDay: string; today: string; reminders: boolean};
+type Data = {files: SuiviFile[]; piliers: Pilier[]; meetingDay: string; today: string; cancelled: string[]; next: string; sunday: {day: string; open: boolean}; reminders: boolean};
 const ALL = 'tous';
 
 function AssignRow({file, busy, onSave}: {file: SuiviFile; busy: boolean; onSave: (pilier: string, arrival: string) => void}) {
@@ -96,6 +96,12 @@ export default function SuiviView({onCount}: {onCount: (n: number) => void}) {
   const invite = async (name: string) => { const b = await post({action: 'invite', name}); if (b?.invite) setLink({name, url: `${url}#invite=${b.invite}`}); };
   const requests = data.piliers.filter((p) => p.requested);
   const people = files.map((f) => [`${f.first} ${f.last}`.trim() + (f.incomplete ? ' (à inscrire)' : ''), f.status, dateLabel(f.arrival), f.pilier || '', ...f.journey.steps.map(stepLabel), f.presence === 'present' ? 'Présent·e' : f.presence === 'absent' ? 'Absent·e' : 'Non renseigné']);
+  // Invitations du dimanche : prévues, puis comparées aux présences une fois la Com'Frat passée.
+  const guests = invitable(files), said = (...k: string[]) => guests.filter((f) => f.invite && k.includes(f.invite)).length, sundayOff = data.cancelled.includes(data.sunday.day), nextOff = data.cancelled.includes(data.next);
+  const came = data.meetingDay === data.sunday.day && data.sunday.day <= data.today ? guests.filter((f) => f.presence === 'present').length : null;
+  const silent = [...new Set(guests.filter((f) => !f.invite).map((f) => f.pilier!))].sort((a, b) => a.localeCompare(b, 'fr'));
+  const sundayLabel = dateLabel(data.sunday.day, {weekday: 'long', day: 'numeric', month: 'long'});
+  const nextLabel = dateLabel(data.next, {weekday: 'long', day: 'numeric', month: 'long'});
   const HEAD = ['Personne', 'Statut', 'Arrivée', 'Pilier', 'J7', 'J30', 'J60', 'J90', 'Com’Frat du ' + dateLabel(data.meetingDay, {day: 'numeric', month: 'short'})];
   const summary: [string, string][] = [['Personnes suivies', `${files.length} (${status('NA')} NA, ${status('NC')} NC)`], ['Suivis remplis', `${done.length} sur ${expected}`], ['À faire aujourd’hui', String(dueNow.length)], ['En retard', String(late.length)], ...results.map(([l, n]): [string, string] => [l, String(n)]), ...needs.map(([l, n]): [string, string] => ['Besoin : ' + l, String(n)])];
   const base = 'suivi-na-nc-' + (current === ALL ? data.today : current);
@@ -112,6 +118,12 @@ export default function SuiviView({onCount}: {onCount: (n: number) => void}) {
       <AddNewcomers files={data.files} busy={busy} onSave={add}/>
       <div className="suivi-grid">
         {waiting.length > 0 && <section className="card suivi-panel wide"><h3>Attributions à valider <span className="neutral-count">{waiting.length}</span></h3><p className="suivi-hint">Le pilier ne voit la fiche qu’après votre validation. Vérifiez aussi la date d’arrivée : c’est elle qui fixe les échéances. Ces personnes ne sont pas encore comptées.</p>{waiting.map((f) => <div key={f.id}><AssignRow file={f} busy={busy} onSave={(pilier, arrival) => void post({action: 'assign', person: f.id, pilier, arrival})}/>{twins(f).map((a) => <p key={a.id} className="suivi-twin">Est-ce {`${a.first} ${a.last}`.trim()}, déjà suivi·e par {a.pilier} ? <button type="button" className="text-link" disabled={busy} onClick={() => { if (window.confirm(`Réunir les deux fiches ?\n\n${f.first} ${f.last} (inscrit·e) reprendra le suivi, le pilier et la date d’arrivée de ${`${a.first} ${a.last}`.trim()}. Cette action est définitive.`)) void post({action: 'merge', person: f.id, from: a.id}); }}>Oui, réunir les fiches</button></p>)}</div>)}</section>}
+        {guests.length > 0 && <section className="card suivi-panel wide"><h3>Invitations à la Com’Frat du {sundayLabel}</h3>
+          {sundayOff ? <p className="suivi-note">Pas de Com’Frat ce dimanche-là : les piliers ne reçoivent ni question ni e-mail d’invitation.</p> : <>
+            <dl className="suivi-invite-stats"><div><dt>Invités</dt><dd>{said('viendra', 'non', 'sans_reponse')} sur {guests.length}</dd></div><div><dt>Attendus</dt><dd>{said('viendra')}</dd></div><div><dt>Ne viendront pas</dt><dd>{said('non')}</dd></div><div><dt>Sans réponse de leur part</dt><dd>{said('sans_reponse')}</dd></div><div><dt>Présents</dt><dd>{came ?? 'À venir'}</dd></div></dl>
+            <p className="suivi-hint">{silent.length ? <>{data.sunday.open ? 'N’ont pas encore tout renseigné' : 'N’avaient pas tout renseigné'} : <strong>{silent.join(', ')}</strong>.</> : 'Tous les piliers ont répondu.'} {data.sunday.open ? '' : 'La question s’ouvre chaque vendredi.'}</p></>}
+          <button type="button" className="secondary suivi-off" disabled={busy} onClick={() => { if (nextOff || window.confirm(`Annoncer qu’il n’y a pas de Com’Frat le ${nextLabel} ?\n\nLes piliers ne seront pas sollicités. Les réponses déjà données sont conservées.`)) void post({action: 'noMeeting', day: data.next, off: !nextOff}); }}>{nextOff ? 'Rétablir la Com’Frat du' : 'Pas de Com’Frat le'} {nextLabel}</button>
+        </section>}
         <section className="card suivi-panel"><h3>Avancement par pilier</h3><div className="suivi-scroll"><table><thead><tr><th>Pilier</th><th>Personnes</th><th>Remplis</th><th>Ce jour</th><th>En retard</th></tr></thead><tbody>{perPilier.map((p) => <tr key={p.name}><th scope="row">{p.name}</th><td>{p.people}</td><td>{p.done}</td><td>{p.today}</td><td className={p.late ? 'red' : ''}>{p.late}</td></tr>)}</tbody></table></div>{!perPilier.length && <p className="empty">Aucune personne attribuée pour le moment.</p>}</section>
         <section className="card suivi-panel"><h3>Piliers à relancer</h3>{lateNames.length ? <p className="suivi-hint">WhatsApp s’ouvre avec le message déjà écrit : il reste à l’envoyer.</p> : <p className="empty">Aucun pilier en retard.</p>}
           {lateNames.map((name) => { const items = pendingSteps(valid.filter((f) => f.pilier === name)), text = relanceText(name, items, url), p = contact.get(name); return <div key={name} className="suivi-relance"><div><span><strong>{name}</strong><small>{late.filter((x) => x.f.pilier === name).length} suivi(s) en retard{p?.relanced ? ` · relancé·e le ${dateLabel(parisDay(new Date(p.relanced)))}` : ''}</small></span>{p?.active ? <a className="primary whatsapp" href={waLink(p.phone, text)} target="_blank" rel="noopener noreferrer" onClick={() => void post({action: 'relanced', name})}><MessageSquare size={15}/> Relancer par WhatsApp</a> : <button type="button" className="secondary" disabled={busy} onClick={() => void invite(name)}>Pas encore inscrit·e : inviter</button>}</div><p>{text}</p></div>; })}</section>

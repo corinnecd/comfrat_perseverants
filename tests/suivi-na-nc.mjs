@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import ts from 'typescript';
 const asModule=s=>'data:text/javascript;base64,'+Buffer.from(ts.transpile(s,{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022})).toString('base64');
 const dates=asModule(readFileSync('app/dates.ts','utf8'));
-const {journey,questionsFor,carriedAnswers,cleanAnswers,waNumber,cleanPersonFields}=await import(asModule(readFileSync('app/suivi.ts','utf8').replace("'./dates'",JSON.stringify(dates))));
+const {journey,questionsFor,carriedAnswers,cleanAnswers,waNumber,cleanPersonFields,inviteSunday,nextSunday,invitable,inviteText,isInviteAnswer}=await import(asModule(readFileSync('app/suivi.ts','utf8').replace("'./dates'",JSON.stringify(dates))));
 const states=j=>j.steps.map(s=>s.state).join();
 const row=(step,answers)=>({step,answers,done_at:'2027-01-07T10:00:00Z',done_by:'Test',reported:null});
 // Groupe du 8 novembre : J7 et J30 non renseignés, sans retard ; J60 le 7 janvier, J90 le 6 février.
@@ -61,4 +61,10 @@ const early=cleanAnswers(q7,{...a7,fi:'Oui',star:'Non',observation:'Note J7'});
 const file={journey:journey('2027-01-03','2027-01-03',[row('J7',early)],'2027-04-03'),bapteme:'Oui',bapteme_date:'2020-05-31',bapteme_icc:''};
 assert.deepEqual(carriedAnswers(file,'J90'),{fi:'Oui',star:'Non',bapteme:'Oui',bapteme_date:'2020-05-31'});
 assert.deepEqual(carriedAnswers(file,'J7'),{bapteme:'Oui',bapteme_date:'2020-05-31'});
+// Invitations : question ouverte du vendredi au dimanche, y compris au passage d'une année.
+assert.deepEqual(['2026-12-31','2027-01-01','2027-01-02','2027-01-03','2027-01-04'].map(d=>inviteSunday(d)),[{day:'2026-12-27',open:false},{day:'2027-01-03',open:true},{day:'2027-01-03',open:true},{day:'2027-01-03',open:true},{day:'2027-01-03',open:false}]);
+assert.deepEqual(['2027-01-01','2027-01-03','2027-01-04'].map(d=>nextSunday(d)),['2027-01-03','2027-01-03','2027-01-10']);
+assert(isInviteAnswer('viendra')&&!isInviteAnswer('peut-être'));
+assert.deepEqual(invitable([{validated:true,journey:{closed:null}},{validated:true,journey:{closed:'fini'}},{validated:null,journey:{closed:null}}]).length,1);
+assert.match(inviteText('Awa','Vida','2027-01-03'),/^Bonjour Awa, c’est Vida.*dimanche 3 janvier/);
 console.log('PASS: suivi NA / NC (échéances, questions, réponses, arrêt du parcours).');
