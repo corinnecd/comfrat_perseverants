@@ -6,7 +6,7 @@ import FollowedByField from './followed-by-field';
 import {Check} from 'lucide-react';
 import type {Person} from './data';
 import {ALL_STATUSES, CHILD_STATUS} from './data';
-import {AGE_RANGES, BIRTH_MONTHS, CHILD_AGE_RANGES, YOUNG_AGE_RANGES} from './person-details';
+import {AGE_RANGES, BIRTH_MONTHS, CHILD_AGE_RANGES, YOUNG_AGE_RANGES, isOldRange} from './person-details';
 const CURRENT_YEAR = new Date().getUTCFullYear();
 const YOUNG_YEARS = Array.from({length: 22}, (_, i) => CURRENT_YEAR - i);
 
@@ -88,7 +88,7 @@ export default function PersonEditForm({person, onSaved, onCancel}: {person: Per
         </label>}
       </div>
       <label>Tranche d’âge
-        <select value={values.age_range} onChange={set('age_range')}><option value="">Non renseignée</option>{(isChild ? CHILD_AGE_RANGES : AGE_RANGES).map((a) => <option key={a} value={a}>{a}</option>)}</select>
+        <select value={values.age_range} onChange={set('age_range')}><option value="">Non renseignée</option>{isOldRange(values.age_range) && <option value={values.age_range}>{values.age_range} (ancienne tranche, à préciser)</option>}{(isChild ? CHILD_AGE_RANGES : AGE_RANGES).map((a) => <option key={a} value={a}>{a}</option>)}</select>
       </label>
       {!isChild && <VehicleField value={values.vehicle} onChange={(v) => setValues((x) => ({...x, vehicle: v}))}/>}
       {!isChild && <ServiceField value={values.serves} department={values.service_department} onChange={(s, d) => setValues((x) => ({...x, serves: s, service_department: d}))}/>}

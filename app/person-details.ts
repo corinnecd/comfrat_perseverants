@@ -1,15 +1,39 @@
 import {REFERENTS, REF_PREFIX} from './referents';
-export const AGE_RANGES = ['14 ans ou moins', '15 à 18 ans', '19 à 25 ans', '26 à 40 ans', '41 à 55 ans', 'Plus de 55 ans'] as const;
-/** Tranches d'âge des enfants (moins de 16 ans). */
-export const CHILD_AGE_RANGES = ['Moins de 3 ans', '3 à 5 ans', '6 à 10 ans', '11 à 15 ans'] as const;
+/** Tranches d'âge du formulaire ICC. Adultes et jeunes : proposées à l'inscription. */
+export const ADULT_AGE_RANGES = ['18 à 24 ans', '25 à 30 ans', '31 à 40 ans', '41 à 50 ans', 'Plus de 50 ans'] as const;
+export const YOUTH_RANGE = 'Moins de 18 ans';
+export const AGE_RANGES = [YOUTH_RANGE, ...ADULT_AGE_RANGES] as const;
+/** Enfants enregistrés par un parent (« Moins de 6 mois » complète la liste ICC, qui commence à 6 mois). */
+export const CHILD_AGE_RANGES = ['Moins de 6 mois', '6 à 35 mois', '3 ans', '4 à 5 ans', '6 ans', '7 à 10 ans', '11 ans', '12 à 14 ans', YOUTH_RANGE] as const;
+/** Anciennes tranches, gardées sur les fiches existantes jusqu'à leur mise à jour : [âge minimum, âge maximum]. */
+export const OLD_AGE_RANGES: Record<string, [number, number]> = {
+  '14 ans ou moins': [0, 14], '15 à 18 ans': [15, 18], '19 à 25 ans': [19, 25], '26 à 40 ans': [26, 40], '41 à 55 ans': [41, 55], 'Plus de 55 ans': [56, 130],
+  'Moins de 3 ans': [0, 2], '3 à 5 ans': [3, 5], '6 à 10 ans': [6, 10], '11 à 15 ans': [11, 15],
+};
+export const isOldRange = (range: string | null | undefined) => !!range && range in OLD_AGE_RANGES;
 /** Tranches des moins de 18 ans parmi les tranches adultes : date de naissance complète requise. */
-export const YOUNG_AGE_RANGES: readonly string[] = ['14 ans ou moins', '15 à 18 ans'];
-/** Filtre par tranche d'âge : l'âge exact s'il est connu, sinon la tranche déclarée. '' si rien n'est renseigné. */
-export function ageGroup(age: number | null, range: string | null | undefined): string {
-  if (age !== null) return AGE_RANGES[age <= 14 ? 0 : age <= 18 ? 1 : age <= 25 ? 2 : age <= 40 ? 3 : age <= 55 ? 4 : 5];
-  if (!range) return '';
-  return (CHILD_AGE_RANGES as readonly string[]).includes(range) ? AGE_RANGES[0] : range;
+export const YOUNG_AGE_RANGES: readonly string[] = [YOUTH_RANGE, '14 ans ou moins', '15 à 18 ans'];
+/** Âges couverts par chaque tranche, en mois : [début inclus, fin exclue]. */
+const RANGE_MONTHS: [string, number, number][] = [
+  ['Moins de 6 mois', 0, 6], ['6 à 35 mois', 6, 36], ['3 ans', 36, 48], ['4 à 5 ans', 48, 72], ['6 ans', 72, 84], ['7 à 10 ans', 84, 132], ['11 ans', 132, 144], ['12 à 14 ans', 144, 180],
+  [YOUTH_RANGE, 180, 216], ['18 à 24 ans', 216, 300], ['25 à 30 ans', 300, 372], ['31 à 40 ans', 372, 492], ['41 à 50 ans', 492, 612], ['Plus de 50 ans', 612, 1572],
+];
+/**
+ * Tranches auxquelles une personne peut appartenir, pour les filtres. Avec la date de naissance complète : une seule, exacte.
+ * Avec une ancienne tranche, plus large : toutes celles qu'elle recouvre, pour n'oublier personne.
+ */
+export function agesOf(p: {birthday_day?: number | null; birthday_month?: number | null; birthday_year?: number | null; age_range?: string | null}, asOf: string): string[] {
+  if (p.birthday_day && p.birthday_month && p.birthday_year) {
+    const [y, m, d] = asOf.split('-').map(Number), months = (y - p.birthday_year) * 12 + m - p.birthday_month - (d < p.birthday_day ? 1 : 0);
+    const exact = RANGE_MONTHS.find(([, from, to]) => months >= from && months < to);
+    if (exact) return [exact[0]];
+  }
+  if (!p.age_range) return [];
+  const old = OLD_AGE_RANGES[p.age_range];
+  return old ? RANGE_MONTHS.filter(([, from, to]) => from < (old[1] + 1) * 12 && to > old[0] * 12).map(([name]) => name) : [p.age_range];
 }
+/** Âge à préciser : ancienne tranche, sans date de naissance complète. */
+export const ageToRefine = (p: Parameters<typeof agesOf>[0]) => isOldRange(p.age_range) && !(p.birthday_day && p.birthday_month && p.birthday_year);
 export const BIRTH_MONTHS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 /** Véhiculé(e) : 'oui' | 'non' | null (non renseigné). */
 export const VEHICLE_OPTIONS = [['oui', 'Oui'], ['non', 'Non']] as const;
@@ -71,7 +95,7 @@ export function parsePersonDetails(body: Record<string, unknown>, opts: {require
   }
   if (opts.requireYear && !birthday_year) throw Error('Indique l’année de naissance de l’enfant.');
   if (birthday_year && (!birthday_day || !birthday_month)) throw Error('Indique le jour, le mois et l’année de naissance.');
-  if (!absent(age) && (typeof age !== 'string' || !([...AGE_RANGES, ...CHILD_AGE_RANGES] as string[]).includes(age))) throw Error('Choisis une tranche d’âge proposée dans la liste.');
+  if (!absent(age) && (typeof age !== 'string' || !([...AGE_RANGES, ...CHILD_AGE_RANGES] as string[]).includes(age) && !isOldRange(age))) throw Error('Choisis une tranche d’âge proposée dans la liste.');
   const ageValue = absent(age) ? null : age as string;
   // Pour les moins de 18 ans, la date de naissance complète (jour, mois, année) est obligatoire.
   if (ageValue && YOUNG_AGE_RANGES.includes(ageValue) && (!birthday_day || !birthday_month || !birthday_year)) {

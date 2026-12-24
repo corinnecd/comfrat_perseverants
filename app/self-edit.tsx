@@ -4,7 +4,7 @@ import VehicleField from './vehicle-field';
 import ServiceField from './service-field';
 import FollowedByField from './followed-by-field';
 import {Check, Pencil} from 'lucide-react';
-import {AGE_RANGES, BIRTH_MONTHS, YOUNG_AGE_RANGES} from './person-details';
+import {AGE_RANGES, BIRTH_MONTHS, YOUNG_AGE_RANGES, isOldRange} from './person-details';
 
 type Fields = {first: string; last: string; email: string; phone: string; city: string; department: string; birthday_day: string; birthday_month: string; birthday_year: string; age_range: string; vehicle: string; serves: string; service_department: string; followed_by: string};
 const CURRENT_YEAR = new Date().getUTCFullYear();
@@ -97,7 +97,7 @@ export default function SelfEdit({token, onSaved, autoOpen = false}: {token: str
         <label>{requireYear ? 'Naissance · mois' : 'Anniversaire · mois'}<select value={values.birthday_month} onChange={set('birthday_month')} required={!!values.birthday_day || requireYear}><option value="">—</option>{BIRTH_MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select></label>
         {requireYear && <label>Naissance · année<select value={values.birthday_year} onChange={set('birthday_year')} required><option value="">—</option>{YOUNG_YEARS.map((y) => <option key={y} value={y}>{y}</option>)}</select></label>}
       </div>
-      <label>Tranche d’âge<select value={values.age_range} onChange={set('age_range')}><option value="">Non renseignée</option>{AGE_RANGES.map((a) => <option key={a} value={a}>{a}</option>)}</select></label>
+      <label>Tranche d’âge<select value={values.age_range} onChange={set('age_range')}><option value="">Non renseignée</option>{isOldRange(values.age_range) && <option value={values.age_range}>{values.age_range} (ancienne tranche, à préciser)</option>}{AGE_RANGES.map((a) => <option key={a} value={a}>{a}</option>)}</select></label>
       </>
       ); })()}
       <VehicleField value={values.vehicle} onChange={(v) => setValues((x) => (x ? {...x, vehicle: v} : x))}/>

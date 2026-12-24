@@ -370,3 +370,4 @@ body{background:var(--brand-cream)}.topbar{background:#fffcf7;border-bottom-colo
 @media(max-width:600px){.group-filters{padding:4px 16px 14px}.group-filters button:not(.text-link){width:100%;justify-content:flex-start}.group-filters b{margin-left:auto}}
 .people-card .table-controls{flex-wrap:wrap}.people-card .table-controls .filter-select{min-height:44px;width:auto;min-width:150px;color:#09243c}.clear-filters{display:inline-flex;align-items:center;gap:6px;min-height:44px}
 @media(max-width:600px){.people-card .table-controls .filter-select{flex:1 1 100%;width:100%}}
+.age-refine{display:block;font-size:12px;color:#7d500a}
