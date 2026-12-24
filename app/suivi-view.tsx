@@ -1,5 +1,5 @@
 'use client';
-import {useCallback, useEffect, useState} from 'react';
+import {Fragment, useCallback, useEffect, useState} from 'react';
 import {Check, FileDown, FileSpreadsheet, MessageSquare} from 'lucide-react';
 import {dateLabel, parisDay} from './dates';
 import {downloadTablePdf, pdfFileName} from './pdf-export';
@@ -33,7 +33,7 @@ function AssignRow({file, busy, onSave}: {file: SuiviFile; busy: boolean; onSave
 /** « Suivi NA / NC » : tableau de bord des responsables, par service (date d'arrivée à ICC). */
 export default function SuiviView({onCount}: {onCount: (n: number) => void}) {
   const [data, setData] = useState<Data | null>(null), [error, setError] = useState(''), [busy, setBusy] = useState(false);
-  const [service, setService] = useState(''), [openId, setOpenId] = useState(''), [savedId, setSavedId] = useState(''), [link, setLink] = useState<{name: string; url: string} | null>(null), [invitee, setInvitee] = useState('');
+  const [service, setService] = useState(''), [only, setOnly] = useState({status: '', arrival: '', pilier: ''}), [openId, setOpenId] = useState(''), [savedId, setSavedId] = useState(''), [link, setLink] = useState<{name: string; url: string} | null>(null), [invitee, setInvitee] = useState('');
   const receive = useCallback((b: Data) => { setData(b); onCount(suiviTodo(b)); }, [onCount]);
   useEffect(() => {
     let live = true;
@@ -66,7 +66,13 @@ export default function SuiviView({onCount}: {onCount: (n: number) => void}) {
   const valid = data.files.filter((f) => f.validated), waiting = data.files.filter((f) => !f.validated);
   const services = [...new Set(valid.map((f) => f.arrival))].sort().reverse();
   const current = service && (service === ALL || services.includes(service)) ? service : services[0] || ALL;
-  const files = valid.filter((f) => current === ALL || f.arrival === current);
+  // Rangées par service (date d'arrivée), puis par pilier, puis par ordre alphabétique : tableau et export Excel.
+  const byName = (a: string, b: string) => a.localeCompare(b, 'fr', {sensitivity: 'base'});
+  const sorted = [...valid].sort((a, b) => a.arrival.localeCompare(b.arrival) || byName(a.pilier!, b.pilier!) || byName(a.first, b.first) || byName(a.last, b.last));
+  const files = sorted.filter((f) => current === ALL || f.arrival === current);
+  // Tableau « Personnes suivies » : tous les services par défaut, avec ses propres filtres.
+  const listed = sorted.filter((f) => (!only.status || f.status === only.status) && (!only.arrival || f.arrival === only.arrival) && (!only.pilier || f.pilier === only.pilier));
+  const listedPiliers = [...new Set(valid.map((f) => f.pilier!))].sort(byName), filtered = !!(only.status || only.arrival || only.pilier);
   const steps = files.flatMap((f) => f.journey.steps.map((s) => ({f, s})));
   // Étapes attendues : remplies, ou échues (jour même et retard). Une étape « non renseignée » ne compte pas.
   const done = steps.filter((x) => x.s.state === 'fait'), dueNow = steps.filter((x) => x.s.state === 'aujourdhui'), late = steps.filter((x) => x.s.state === 'retard'), expected = done.length + dueNow.length + late.length;
@@ -95,20 +101,22 @@ export default function SuiviView({onCount}: {onCount: (n: number) => void}) {
   const url = location.origin + '/suivi', inviteText = (n: string, u: string) => `Bonjour ${n}, voici ton invitation pour créer ton accès au suivi des NA et NC : ${u}\n\nTu ne l’utilises qu’une fois, pour choisir ton code. Ensuite, tu iras toujours sur ${url}\n\nCette invitation est personnelle, ne la transfère pas.`;
   const invite = async (name: string) => { const b = await post({action: 'invite', name}); if (b?.invite) setLink({name, url: `${url}#invite=${b.invite}`}); };
   const requests = data.piliers.filter((p) => p.requested);
-  const people = files.map((f) => [`${f.first} ${f.last}`.trim() + (f.incomplete ? ' (à inscrire)' : ''), f.status, dateLabel(f.arrival), f.pilier || '', ...f.journey.steps.map(stepLabel), f.presence === 'present' ? 'Présent·e' : f.presence === 'absent' ? 'Absent·e' : 'Non renseigné']);
+  const row = (f: SuiviFile) => [`${f.first} ${f.last}`.trim() + (f.incomplete ? ' (à inscrire)' : ''), f.status, dateLabel(f.arrival), f.pilier || '', ...f.journey.steps.map(stepLabel), f.presence === 'present' ? 'Présent·e' : f.presence === 'absent' ? 'Absent·e' : 'Non renseigné'];
+  const people = files.map(row);
   // Invitations du dimanche : prévues, puis comparées aux présences une fois la Com'Frat passée.
   const guests = invitable(files), said = (...k: string[]) => guests.filter((f) => f.invite && k.includes(f.invite)).length, sundayOff = data.cancelled.includes(data.sunday.day), nextOff = data.cancelled.includes(data.next);
   const came = data.meetingDay === data.sunday.day && data.sunday.day <= data.today ? guests.filter((f) => f.presence === 'present').length : null;
   const silent = [...new Set(guests.filter((f) => !f.invite).map((f) => f.pilier!))].sort((a, b) => a.localeCompare(b, 'fr'));
   const sundayLabel = dateLabel(data.sunday.day, {weekday: 'long', day: 'numeric', month: 'long'});
   const nextLabel = dateLabel(data.next, {weekday: 'long', day: 'numeric', month: 'long'});
+  const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
   const HEAD = ['Personne', 'Statut', 'Arrivée', 'Pilier', 'J7', 'J30', 'J60', 'J90', 'Com’Frat du ' + dateLabel(data.meetingDay, {day: 'numeric', month: 'short'})];
   const summary: [string, string][] = [['Personnes suivies', `${files.length} (${status('NA')} NA, ${status('NC')} NC)`], ['Suivis remplis', `${done.length} sur ${expected}`], ['À faire aujourd’hui', String(dueNow.length)], ['En retard', String(late.length)], ...results.map(([l, n]): [string, string] => [l, String(n)]), ...needs.map(([l, n]): [string, string] => ['Besoin : ' + l, String(n)])];
   const base = 'suivi-na-nc-' + (current === ALL ? data.today : current);
   return (
     <div className="suivi-board">
       <div className="suivi-board-head"><div><h2>Suivi des NA et NC ({title})</h2><p>Situation au {dateLabel(data.today)}. {files.length} personne{files.length > 1 ? 's' : ''} suivie{files.length > 1 ? 's' : ''} : {status('NA')} NA et {status('NC')} NC.</p></div>
-        <div className="suivi-board-actions"><label>Service<select value={current} onChange={(e) => setService(e.target.value)}>{services.map((s) => <option key={s} value={s}>{dateLabel(s)}</option>)}<option value={ALL}>Tous les services</option></select></label>
+        <div className="suivi-board-actions"><label>Service<select value={current} onChange={(e) => { setService(e.target.value); setOnly({...only, arrival: e.target.value === ALL ? '' : e.target.value}); }}>{services.map((s) => <option key={s} value={s}>{dateLabel(s)}</option>)}<option value={ALL}>Tous les services</option></select></label>
           <button type="button" className="secondary" disabled={!files.length} onClick={() => void downloadTablePdf({title: 'Suivi des NA et NC', subtitle: title.replace(/^./, (c) => c.toUpperCase()), head: ['Indicateur', 'Valeur'], body: summary, filename: pdfFileName(base)}).catch(() => setError('Export PDF impossible. Réessayez.'))}><FileDown size={15}/> Exporter en PDF</button>
           <button type="button" className="secondary" disabled={!files.length} onClick={() => downloadCsv(base + '.csv', [HEAD, ...people, [], ...summary])}><FileSpreadsheet size={15}/> Exporter en Excel</button></div></div>
       {savedOne && <SavedNotice name={`${savedOne.first} ${savedOne.last}`.trim()} onClose={() => setSavedId('')}/>}
@@ -134,7 +142,19 @@ export default function SuiviView({onCount}: {onCount: (n: number) => void}) {
           <form className="suivi-invite" onSubmit={(e) => { e.preventDefault(); void invite(invitee); }}><label>Pilier<select required value={invitee} onChange={(e) => { setInvitee(e.target.value); setLink(null); }}><option value="">Choisir…</option>{REFERENTS.map((n) => <option key={n} value={n}>{n}{contact.get(n)?.active ? ' (inscrit·e)' : contact.get(n)?.invited ? ' (invité·e)' : ''}</option>)}</select></label><button className="primary" disabled={busy || !invitee}>Créer son invitation</button></form>
           {link && <div className="suivi-link" role="status"><strong>Invitation de {link.name}</strong><p>Elle sert une seule fois, dans les 30 jours, pour créer son accès. Ensuite, le pilier utilise toujours {url.replace(/^https?:\/\//, '')}.</p><div><a className="primary whatsapp" href={waLink(contact.get(link.name)?.phone || '', inviteText(link.name, link.url))} target="_blank" rel="noopener noreferrer"><MessageSquare size={15}/> Envoyer par WhatsApp</a><button type="button" className="secondary" onClick={() => void navigator.clipboard.writeText(link.url).catch(() => window.prompt('Copiez ce lien :', link.url))}>Copier l’invitation</button></div></div>}
           <ul className="suivi-access-list">{data.piliers.filter((p) => p.active).map((p) => <li key={p.name}><span>{p.name}</span><button type="button" className="text-link" disabled={busy} onClick={() => { if (window.confirm(`Retirer l’accès de ${p.name} ?\n\nSon code et ses appareils seront désactivés. Ses suivis sont conservés.`)) void post({action: 'revoke', name: p.name}); }}>Retirer l’accès</button></li>)}</ul></section>
-        <section className="card suivi-panel wide"><h3>Personnes suivies <span className="neutral-count">{files.length}</span></h3><div className="suivi-scroll"><table><thead><tr>{HEAD.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{files.map((f, i) => <tr key={f.id}>{people[i].map((c, j) => j === 0 ? <th key={j} scope="row"><button type="button" className="text-link" onClick={() => { setError(''); setOpenId(f.id); window.scrollTo(0, 0); }}>{c}</button></th> : <td key={j} className={j > 3 && j < 8 ? 'st-' + f.journey.steps[j - 4].state : ''}>{c}</td>)}</tr>)}</tbody></table></div>{!files.length && <p className="empty">Validez une attribution pour commencer le suivi.</p>}</section>
+        <section className="card suivi-panel wide"><div className="suivi-list-head"><h3>Personnes suivies <span className="neutral-count">{listed.length}</span></h3>
+          <div className="suivi-filters" role="group" aria-label="Filtrer les personnes suivies">
+            <label>Statut<select value={only.status} onChange={(e) => setOnly({...only, status: e.target.value})}><option value="">Tous</option><option>NA</option><option>NC</option></select></label>
+            <label>Date d’arrivée<select value={only.arrival} onChange={(e) => setOnly({...only, arrival: e.target.value})}><option value="">Toutes les dates</option>{services.map((x) => <option key={x} value={x}>{dateLabel(x)}</option>)}</select></label>
+            <label>Pilier<select value={only.pilier} onChange={(e) => setOnly({...only, pilier: e.target.value})}><option value="">Tous</option>{listedPiliers.map((n) => <option key={n} value={n}>{n} ({count(valid, (f) => f.pilier === n)})</option>)}</select></label>
+            {filtered && <button type="button" className="text-link" onClick={() => setOnly({status: '', arrival: '', pilier: ''})}>Effacer les filtres</button>}
+          </div></div><div className="suivi-scroll"><table><thead><tr>{HEAD.filter((_, j) => j !== 2 && j !== 3).map((h) => <th key={h}>{h}</th>)}</tr></thead>{[...new Set(listed.map((f) => f.arrival))].map((day) => { const group = listed.filter((f) => f.arrival === day), names = [...new Set(group.map((f) => f.pilier!))]; return <Fragment key={day}>
+          <tbody><tr className="suivi-group-day"><th scope="rowgroup" colSpan={7}><span>Service du {dateLabel(day)}<small>{plural(group.length, 'personne suivie', 'personnes suivies')} par {plural(names.length, 'pilier', 'piliers')}</small></span></th></tr></tbody>
+          {names.map((name) => { const mine = group.filter((f) => f.pilier === name); return <tbody key={name}>
+            <tr className="suivi-group-pilier"><th scope="rowgroup" colSpan={7}><span>{name}<small>{plural(mine.length, 'personne', 'personnes')}</small></span></th></tr>
+            {mine.map((f) => <tr key={f.id}>{row(f).map((c, j) => j === 0 ? <th key={j} scope="row"><button type="button" className="text-link" onClick={() => { setError(''); setOpenId(f.id); window.scrollTo(0, 0); }}>{c}</button></th> : j === 2 || j === 3 ? null : <td key={j} className={j > 3 && j < 8 ? 'st-' + f.journey.steps[j - 4].state : ''}>{c}</td>)}</tr>)}
+          </tbody>; })}
+        </Fragment>; })}</table></div>{!listed.length && <p className="empty">{valid.length ? 'Aucune personne ne correspond à ces filtres.' : 'Validez une attribution pour commencer le suivi.'}</p>}</section>
       </div>
     </div>
   );
