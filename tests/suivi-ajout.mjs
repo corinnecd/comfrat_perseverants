@@ -8,7 +8,7 @@ const {parseList,matchPilier}=await import(asModule(readFileSync('app/suivi-ajou
 // Noms fictifs. Tabulations (Notes, Excel), « ; » et numéros de ligne ; lignes de titre ignorées.
 const rows=parseList("LISTE DES NA/NC\nN°\tNom et prénom\tSuivi par\n1\tZoé Essai N'TEST\tSylvie M.\n2. Bruno ; Danjoel ; na\nFanny | Inconnue\n\n Hugo Exemple ; Corinne ; N.C ; 06 99 88 77 66");
 assert.deepEqual(rows.map(r=>[r.first,r.last,r.status,r.pilier,r.phone,r.hint]),[
-  ['Zoé',"Essai N'TEST",'','Sylvie M','',undefined],['Bruno','','NA','Danjoël','',undefined],['Fanny','','','','','Inconnue'],['Hugo','Exemple','NC','Corinne Diarra','06 99 88 77 66',undefined]]);
+  ['Zoé',"Essai N'TEST",'','Sylvie M','',undefined],['Bruno','','NA','Danjoël','',undefined],['Fanny','','','','','Inconnue'],['Hugo','Exemple','NC','Corinne','06 99 88 77 66',undefined]]);
 assert.equal(matchPilier('Dan Joël'),'Danjoël');
 assert.equal(matchPilier('Félix'),'Felice');
 assert.equal(matchPilier('Sylvie'),''); // Sylvie M ou Sylvie R : à choisir

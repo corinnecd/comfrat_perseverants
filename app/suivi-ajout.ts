@@ -8,7 +8,7 @@ export type AddResult = {ok: true} | {ok: false; error: string; already?: {index
 export const emptyRow = (): NewRow => ({first: '', last: '', status: '', pilier: '', phone: ''});
 
 /** Autres façons d'écrire le nom d'un pilier (confirmées par Corinne Diarra), sans accents ni majuscules. */
-const ALIASES: Record<string, string> = {felix: 'Felice'};
+const ALIASES: Record<string, string> = {felix: 'Felice', 'corinne diarra': 'Corinne'};
 
 /** Pilier de la liste correspondant au nom écrit (« Sylvie M. », « Corinne »…), ou '' si aucun ou plusieurs. */
 export function matchPilier(text: string) {

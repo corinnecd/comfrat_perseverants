@@ -63,4 +63,9 @@ export const SCHEMA: string[] = [
   "UPDATE suivi_sessions SET pilier='Danjoël' WHERE pilier IN ('Dan','Joël')",
   // Invitations des NA / NC à la Com'Frat (db/neon/0014_suivi_invitations.sql).
   "CREATE TABLE IF NOT EXISTS suivi_invitations (\n  person TEXT NOT NULL REFERENCES people (id) ON DELETE CASCADE,\n  day    TEXT NOT NULL,\n  answer TEXT NOT NULL,\n  author TEXT NOT NULL,\n  time   TEXT NOT NULL,\n  PRIMARY KEY (person, day)\n)",
+  // Pilier « Corinne Diarra » affichée « Corinne » : même accès, même code, mêmes personnes (db/neon/0015_pilier_corinne.sql).
+  "UPDATE person_details SET followed_by='ref:Corinne' WHERE followed_by='ref:Corinne Diarra'",
+  "UPDATE suivi_files SET pilier='Corinne' WHERE pilier='Corinne Diarra'",
+  "UPDATE suivi_piliers SET name='Corinne' WHERE name='Corinne Diarra' AND NOT EXISTS (SELECT 1 FROM suivi_piliers WHERE name='Corinne')",
+  "UPDATE suivi_sessions SET pilier='Corinne' WHERE pilier='Corinne Diarra'",
 ];
