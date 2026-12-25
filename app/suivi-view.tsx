@@ -8,12 +8,11 @@ import {PASTEURS, PILIERS, REFERENTS} from './referents';
 import AddNewcomers from './suivi-ajout-view';
 import type {AddResult, NewRow} from './suivi-ajout';
 import {normText} from './people-import';
+import {suiviTodo} from './suivi-todo';
 import SuiviFiche, {SavedNotice, stepLabel} from './suivi-fiche';
 import {invitable, pendingSteps, relanceText, waLink, type SuiviFile} from './suivi';
 
 type Pilier = {name: string; phone: string; active: boolean; invited: boolean | null; relanced: string | null; requested: string | null};
-/** Pastille du menu : suivis à remplir, attributions à valider et demandes d'invitation. */
-export const suiviTodo = (b: {files: SuiviFile[]; piliers: {requested: string | null}[]}) => pendingSteps(b.files).length + b.files.filter((f) => !f.validated).length + b.piliers.filter((p) => p.requested).length;
 type Data = {files: SuiviFile[]; piliers: Pilier[]; meetingDay: string; today: string; cancelled: string[]; next: string; sunday: {day: string; open: boolean}; reminders: boolean};
 const ALL = 'tous';
 
