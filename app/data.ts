@@ -1,5 +1,7 @@
-import {sunday} from './dates';
+import {parisDay,sunday} from './dates';
 import {lastCompletedSunday} from './meeting-calendar';
+import {computeAge} from './birthday-utils';
+import {CHILD_AGE_RANGES,YOUNG_AGE_RANGES} from './person-details';
 export {parisDay,sunday,dateLabel} from './dates';
 export const PERSON_STATUSES = ['Pasteur', 'Pilier', 'Membre', 'Nouveau', 'NA', 'NC', 'Invité'];
 export const MEMBER_STATUSES = ['Membre', 'Pilier', 'Pasteur'];
@@ -15,9 +17,12 @@ export type Attendance={person:string,day:string,time:string,mode:string};
 /** Dimanches où une Com'Frat a vraiment eu lieu (au moins une présence). Un dimanche annulé ne compte pas comme une absence. */
 const meetingDays=new WeakMap<Attendance[],string[]>();
 function daysWithMeeting(a:Attendance[]){let days=meetingDays.get(a);if(!days){days=[...new Set(a.map(x=>x.day))].filter(d=>new Date(d+'T12:00:00Z').getUTCDay()===0).sort();meetingDays.set(a,days);}return days;}
-/** « Absents depuis plus de 2 dimanches » : même règle que la pastille rouge des listes. */
+const MINOR_RANGES:readonly string[]=[...YOUNG_AGE_RANGES,...CHILD_AGE_RANGES,'Moins de 3 ans','3 à 5 ans','6 à 10 ans','11 à 15 ans'];
+/** Moins de 18 ans : selon la date de naissance complète, sinon la fiche « Enfant » ou la tranche d'âge déclarée. Les absences ne sont suivies que pour les majeurs. */
+export function isMinor(p:Pick<Person,'status'|'age_range'|'birthday_day'|'birthday_month'|'birthday_year'>,asOf=parisDay()){const age=computeAge(p.birthday_day,p.birthday_month,p.birthday_year,asOf);return age!==null?age<18:p.status==='Enfant'||MINOR_RANGES.includes(p.age_range||'');}
+/** « Absents depuis plus de 2 dimanches » : majeurs seulement, même règle que la pastille rouge des listes. */
 export const isLongAbsent=(p:Person,a:Attendance[],completedSunday=lastCompletedSunday())=>indicator(p,a,completedSunday).color==='red';
-export function indicator(p:Person,a:Attendance[],completedSunday=lastCompletedSunday()){const visits=a.filter(x=>x.person===p.id);const last=visits.map(x=>x.day).sort().at(-1);const since=last||p.created.slice(0,10);const missing=daysWithMeeting(a).filter(d=>d>since&&d<=completedSunday).length;if(missing>=3)return {label:'Absent depuis 3 dimanches ou +',short:'3 dimanches ou +',color:'red'};if(missing>=2)return {label:'Absent depuis 2 dimanches',short:'2 dimanches',color:'orange'};if(p.status==='Invité'&&visits.length<=1)return {label:'Nouvel invité',short:'Nouvel invité',color:'purple'};if(missing>=1||['Nouveau','NA','NC','NA-NC'].includes(p.status))return {label:'À suivre',short:'À suivre',color:'yellow'};return {label:'Régulier',short:'Régulier',color:'green'};}
+export function indicator(p:Person,a:Attendance[],completedSunday=lastCompletedSunday()){const visits=a.filter(x=>x.person===p.id);const last=visits.map(x=>x.day).sort().at(-1);const since=last||p.created.slice(0,10);const missing=daysWithMeeting(a).filter(d=>d>since&&d<=completedSunday).length;if(missing>=2&&isMinor(p))return {label:'Moins de 18 ans',short:'Moins de 18 ans',color:'neutral'};if(missing>=3)return {label:'Absent depuis 3 dimanches ou +',short:'3 dimanches ou +',color:'red'};if(missing>=2)return {label:'Absent depuis 2 dimanches',short:'2 dimanches',color:'orange'};if(p.status==='Invité'&&visits.length<=1)return {label:'Nouvel invité',short:'Nouvel invité',color:'purple'};if(missing>=1||['Nouveau','NA','NC','NA-NC'].includes(p.status))return {label:'À suivre',short:'À suivre',color:'yellow'};return {label:'Régulier',short:'Régulier',color:'green'};}
 const names=[['Sarah','Martin','Membre'],['David','Kouassi','Membre'],['Esther','Diallo','Invité'],['Samuel','Mbaye','Membre'],['Grâce','Benoît','NA'],['Emmanuel','Petit','Membre'],['Rebecca','Mensah','Invité'],['Joshua','Laurent','Pilier'],['Déborah','Moreau','Pasteur'],['Nathan','Dupont','Nouveau'],['Marie','Lefèvre','Membre'],['Paul','Bernard','Membre']];
 export const demoPeople:Person[]=names.map(([first,last,status],i)=>({id:String(i),first,last,status,email:first.toLowerCase()+'@exemple.fr',phone:'',city:'Paris',department:'75',inviter:status==='Invité'?'Sarah Martin':'',token:'',created:sunday(-8)+'T09:00:00Z'}));
 export const demoAttendance:Attendance[]=demoPeople.flatMap((p,i)=>Array.from({length:8},(_,w)=>({person:p.id,day:sunday(-w),time:sunday(-w)+`T09:${String(i*4).padStart(2,'0')}:00Z`,mode:i%2?'QR personnel':'Équipe'})).filter((a,w)=>p.status==='Invité'?w===0:i===3?w>=3:i===5?w>=2:i===8?w>=1:(i+w)%5!==0));
