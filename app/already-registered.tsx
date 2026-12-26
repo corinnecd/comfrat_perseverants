@@ -1,4 +1,5 @@
 'use client';
+import {hasInviter} from './data';
 import InvitedByField from './invited-by-field';
 import {useState} from 'react';
 import {ArrowRight, Check, QrCode, UserCheck, UserPlus, X} from 'lucide-react';
@@ -80,7 +81,7 @@ export default function AlreadyRegistered({onFound, scanner, onNewRegistration}:
       <VehicleField required/>
       <ServiceField required/>
       <FollowedByField required/>
-      <InvitedByField required={status !== 'Pasteur'}/>
+      {hasInviter(status) && <InvitedByField required/>}
       {error && <p className="form-error" role="alert">{error}</p>}
       <button className="primary confirm-button" disabled={busy}><Check size={18}/> {busy ? 'Enregistrement…' : 'JE VALIDE MA PRÉSENCE'}</button>
     </form>

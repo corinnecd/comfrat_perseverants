@@ -29,8 +29,8 @@ export async function GET(req: Request) {
     // Sans confirmation récente de l'e-mail : seulement le prénom (et la réponse « véhiculé·e »).
     if (url.searchParams.get('full') !== '1') return json({person: {first: person.first, vehicle: person.vehicle}});
     if (!(await hasEditGrant(req, person.id))) return json({needsEmail: true, first: person.first}, 403);
-    const {inviter, first, last, email, phone, city, department, birthday_day, birthday_month, birthday_year, age_range, vehicle, serves, service_department, followed_by} = person;
-    return json({person: {inviter, first, last, email, phone, city, department, birthday_day, birthday_month, birthday_year, age_range, vehicle, serves, service_department, followed_by}});
+    const {status, inviter, first, last, email, phone, city, department, birthday_day, birthday_month, birthday_year, age_range, vehicle, serves, service_department, followed_by} = person;
+    return json({person: {status, inviter, first, last, email, phone, city, department, birthday_day, birthday_month, birthday_year, age_range, vehicle, serves, service_department, followed_by}});
   } catch (e) {
     console.error(e);
     return json({error: 'Service indisponible. Réessayez.'}, 503);

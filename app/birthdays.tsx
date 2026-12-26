@@ -1,4 +1,5 @@
 'use client';
+import {hasInviter} from './data';
 import {invitedText} from './invited-by-field';
 import {useState} from 'react';
 import {Cake, CalendarHeart, Gift, History, PartyPopper} from 'lucide-react';
@@ -32,7 +33,7 @@ export default function BirthdaysPage({people, today}: {people: Person[]; today:
   // « Suivi par » : nom du pilier affiché à côté de chaque anniversaire.
   const piliers = new Map(people.filter((p) => p.status === 'Pilier').map((p) => [p.id, `${p.first} ${p.last}`]));
   const suivi = (p: Person) => { if (p.status === 'Enfant') return null; const n = followedByLabel(p.followed_by, piliers) || p.followed_by_name; return <em className={'birthday-follow' + (n ? '' : ' follow-missing')}>{!n ? '(suivi par : non renseigné)' : n === 'Pas encore suivi·e' ? '(pas encore suivi·e)' : `(suivi par ${n})`}</em>; };
-  const invite = (p: Person) => p.status === 'Enfant' ? null : <em className={'birthday-follow invited-line' + (p.inviter ? '' : ' follow-missing')}>({p.inviter ? invitedText(p.inviter).replace(/^[IV]/, (c) => c.toLowerCase()) : 'invité par : non renseigné'})</em>;
+  const invite = (p: Person) => !hasInviter(p.status) ? null : <em className={'birthday-follow invited-line' + (p.inviter ? '' : ' follow-missing')}>({p.inviter ? invitedText(p.inviter).replace(/^[IV]/, (c) => c.toLowerCase()) : 'invité par : non renseigné'})</em>;
   const sunday = featuredSunday(today);
   const weekday = toDate(today).getUTCDay();
   const withBirthday = people.filter((p) => p.birthday_day && p.birthday_month);

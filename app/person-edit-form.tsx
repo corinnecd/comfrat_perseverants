@@ -1,4 +1,5 @@
 'use client';
+import {hasInviter} from './data';
 import InvitedByField from './invited-by-field';
 import {useState} from 'react';
 import VehicleField from './vehicle-field';
@@ -43,7 +44,7 @@ export default function PersonEditForm({person, onSaved, onCancel}: {person: Per
       onSaved({
         ...person, ...values,
         email: values.email.trim().toLowerCase(),
-        inviter: isChild ? '' : values.inviter,
+        inviter: values.inviter,
         birthday_day: values.birthday_day ? Number(values.birthday_day) : null,
         birthday_month: values.birthday_month ? Number(values.birthday_month) : null,
         birthday_year: values.birthday_year ? Number(values.birthday_year) : null,
@@ -93,7 +94,7 @@ export default function PersonEditForm({person, onSaved, onCancel}: {person: Per
       {!isChild && <VehicleField value={values.vehicle} onChange={(v) => setValues((x) => ({...x, vehicle: v}))}/>}
       {!isChild && <ServiceField value={values.serves} department={values.service_department} onChange={(s, d) => setValues((x) => ({...x, serves: s, service_department: d}))}/>}
       {!isChild && <FollowedByField value={values.followed_by} onChange={(v) => setValues((x) => ({...x, followed_by: v}))}/>}
-      {!isChild && <InvitedByField required={values.status === 'Invité'} value={values.inviter} onChange={(v) => setValues((x) => ({...x, inviter: v}))}/>}
+      {hasInviter(values.status) && <InvitedByField required={values.status === 'Invité'} value={values.inviter} onChange={(v) => setValues((x) => ({...x, inviter: v}))}/>}
       {!isChild && <label className="conseil-check"><input type="checkbox" checked={conseil} onChange={(e) => setConseil(e.target.checked)}/> Membre du conseil <small>(peut valider sa présence aux réunions du conseil)</small></label>}
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="button-row">

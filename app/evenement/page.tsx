@@ -1,4 +1,5 @@
 'use client';
+import {hasInviter} from '../data';
 import InvitedByField from '../invited-by-field';
 import {useEffect, useState} from 'react';
 import {ArrowLeft, ArrowRight, CalendarDays, Check, Clock, Download, QrCode, ShieldCheck, UserPlus, Pencil} from 'lucide-react';
@@ -178,7 +179,7 @@ export default function EventCheckin() {
             <VehicleField required/>
             <ServiceField required/>
             <FollowedByField required/>
-            <InvitedByField required={status !== 'Pasteur'}/>
+            {hasInviter(status) && <InvitedByField required/>}
             <p className="privacy-note"><ShieldCheck size={18}/> Ces informations servent à vous proposer des activités qui vous correspondent le mieux. Vous pouvez demander leur correction ou suppression à votre responsable.</p>
             <button className="primary" disabled={busy}>{busy ? 'Enregistrement…' : 'M’inscrire et confirmer ma présence'}<ArrowRight size={17}/></button>
             <button type="button" className="text-link" onClick={() => setStep('link')}>Retour</button>
