@@ -1,4 +1,5 @@
 'use client';
+import InvitedByField from './invited-by-field';
 import {useState} from 'react';
 import VehicleField from './vehicle-field';
 import ServiceField from './service-field';
@@ -42,7 +43,7 @@ export default function PersonEditForm({person, onSaved, onCancel}: {person: Per
       onSaved({
         ...person, ...values,
         email: values.email.trim().toLowerCase(),
-        inviter: values.status === 'Invité' ? values.inviter : '',
+        inviter: isChild ? '' : values.inviter,
         birthday_day: values.birthday_day ? Number(values.birthday_day) : null,
         birthday_month: values.birthday_month ? Number(values.birthday_month) : null,
         birthday_year: values.birthday_year ? Number(values.birthday_year) : null,
@@ -75,7 +76,6 @@ export default function PersonEditForm({person, onSaved, onCancel}: {person: Per
       <label>Statut
         <select value={values.status} onChange={set('status')}>{ALL_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}</select>
       </label>
-      {values.status === 'Invité' && <label>Invité·e par<input required maxLength={200} value={values.inviter} onChange={set('inviter')}/></label>}
       <div className="form-grid">
         <label>{needsYear ? 'Naissance · jour' : 'Anniversaire · jour'}
           <select value={values.birthday_day} onChange={set('birthday_day')} required={!!values.birthday_month || needsYear}><option value="">—</option>{Array.from({length: 31}, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}</select>
@@ -93,6 +93,7 @@ export default function PersonEditForm({person, onSaved, onCancel}: {person: Per
       {!isChild && <VehicleField value={values.vehicle} onChange={(v) => setValues((x) => ({...x, vehicle: v}))}/>}
       {!isChild && <ServiceField value={values.serves} department={values.service_department} onChange={(s, d) => setValues((x) => ({...x, serves: s, service_department: d}))}/>}
       {!isChild && <FollowedByField value={values.followed_by} onChange={(v) => setValues((x) => ({...x, followed_by: v}))}/>}
+      {!isChild && <InvitedByField required={values.status === 'Invité'} value={values.inviter} onChange={(v) => setValues((x) => ({...x, inviter: v}))}/>}
       {!isChild && <label className="conseil-check"><input type="checkbox" checked={conseil} onChange={(e) => setConseil(e.target.checked)}/> Membre du conseil <small>(peut valider sa présence aux réunions du conseil)</small></label>}
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="button-row">

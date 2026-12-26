@@ -7,7 +7,7 @@ import {createEditGrant, hasEditGrant} from '../../edit-grant';
 export const dynamic = 'force-dynamic';
 const json = (data: unknown, status = 200) => Response.json(data, {status, headers: {'Cache-Control': 'no-store'}});
 
-type Me = {id: string; first: string; last: string; email: string; phone: string; city: string; department: string; status: string; birthday_day: number | null; birthday_month: number | null; birthday_year: number | null; age_range: string | null; vehicle: string | null; serves: string | null; service_department: string | null; followed_by: string | null};
+type Me = {id: string; first: string; last: string; email: string; phone: string; city: string; department: string; status: string; inviter: string; birthday_day: number | null; birthday_month: number | null; birthday_year: number | null; age_range: string | null; vehicle: string | null; serves: string | null; service_department: string | null; followed_by: string | null};
 
 /**
  * « Modifier mes informations » : la personne voit et corrige SA fiche.
@@ -18,7 +18,7 @@ async function me(req: Request, token?: unknown): Promise<Me | null> {
   const t = typeof token === 'string' && token ? token : parseCookie(req, 'comfrat_person');
   if (!t || t.length > 200) return null;
   await ensurePersonDetails();
-  return db().prepare("SELECT p.id,p.first,p.last,p.email,p.phone,p.city,p.department,p.status,pd.birthday_day,pd.birthday_month,pd.birthday_year,pd.age_range,pd.vehicle,pd.serves,pd.service_department,pd.followed_by FROM people p LEFT JOIN person_details pd ON pd.person=p.id WHERE p.token=? AND p.status<>'Enfant'").bind(t).first<Me>();
+  return db().prepare("SELECT p.id,p.first,p.last,p.email,p.phone,p.city,p.department,p.status,p.inviter,pd.birthday_day,pd.birthday_month,pd.birthday_year,pd.age_range,pd.vehicle,pd.serves,pd.service_department,pd.followed_by FROM people p LEFT JOIN person_details pd ON pd.person=p.id WHERE p.token=? AND p.status<>'Enfant'").bind(t).first<Me>();
 }
 
 export async function GET(req: Request) {
@@ -29,8 +29,8 @@ export async function GET(req: Request) {
     // Sans confirmation récente de l'e-mail : seulement le prénom (et la réponse « véhiculé·e »).
     if (url.searchParams.get('full') !== '1') return json({person: {first: person.first, vehicle: person.vehicle}});
     if (!(await hasEditGrant(req, person.id))) return json({needsEmail: true, first: person.first}, 403);
-    const {first, last, email, phone, city, department, birthday_day, birthday_month, birthday_year, age_range, vehicle, serves, service_department, followed_by} = person;
-    return json({person: {first, last, email, phone, city, department, birthday_day, birthday_month, birthday_year, age_range, vehicle, serves, service_department, followed_by}});
+    const {inviter, first, last, email, phone, city, department, birthday_day, birthday_month, birthday_year, age_range, vehicle, serves, service_department, followed_by} = person;
+    return json({person: {inviter, first, last, email, phone, city, department, birthday_day, birthday_month, birthday_year, age_range, vehicle, serves, service_department, followed_by}});
   } catch (e) {
     console.error(e);
     return json({error: 'Service indisponible. Réessayez.'}, 503);
@@ -62,12 +62,13 @@ export async function POST(req: Request) {
       if (typeof b[key] !== 'string' || !(b[key] as string).trim() || (b[key] as string).length > 200) return json({error: 'Veuillez compléter tous les champs.'}, 400);
     }
     if (!/^\S+@\S+\.\S+$/.test(b.email as string) || !/^\+?[\d\s().-]{8,25}$/.test(b.phone as string)) return json({error: 'Vérifiez votre e-mail et votre téléphone.'}, 400);
+    if (b.inviter !== undefined && (typeof b.inviter !== 'string' || b.inviter.length > 200)) return json({error: 'Vérifiez le nom de la personne qui vous a invité·e.'}, 400);
     let details;
     try { details = parsePersonDetails(b); } catch (error) { return json({error: (error as Error).message}, 400); }
     const d = db();
     try {
       await d.batch([
-        d.prepare('UPDATE people SET first=?,last=?,email=?,phone=?,city=?,department=?,to_complete=NULL WHERE id=?').bind((b.first as string).trim(), (b.last as string).trim(), (b.email as string).trim().toLowerCase(), (b.phone as string).trim(), (b.city as string).trim(), (b.department as string).trim(), person.id),
+        d.prepare('UPDATE people SET first=?,last=?,email=?,phone=?,city=?,department=?,inviter=COALESCE(?,inviter),to_complete=NULL WHERE id=?').bind((b.first as string).trim(), (b.last as string).trim(), (b.email as string).trim().toLowerCase(), (b.phone as string).trim(), (b.city as string).trim(), (b.department as string).trim(), typeof b.inviter === 'string' ? b.inviter.trim() : null, person.id),
         d.prepare('INSERT INTO person_details(person,birthday_day,birthday_month,birthday_year,age_range,vehicle,serves,service_department,followed_by) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(person) DO UPDATE SET birthday_day=excluded.birthday_day,birthday_month=excluded.birthday_month,birthday_year=excluded.birthday_year,age_range=excluded.age_range,vehicle=excluded.vehicle,serves=excluded.serves,service_department=excluded.service_department,followed_by=excluded.followed_by').bind(person.id, details.birthday_day, details.birthday_month, details.birthday_year, details.age_range, details.vehicle, details.serves, details.service_department, details.followed_by),
       ]);
     } catch (e) {

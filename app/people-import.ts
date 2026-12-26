@@ -50,7 +50,7 @@ export function cleanImportRow(r: ImportRow): {row?: CleanRow; error?: string} {
       birthday_day: t('birthday_day'), birthday_month: t('birthday_month'), birthday_year: t('birthday_year'),
       age_range: t('age_range'), vehicle, serves: serves === 'oui' && !t('service_department') ? '' : serves, service_department: t('service_department'),
     });
-    return {row: {first, last, email, phone: t('phone'), city: t('city'), department: t('department'), status, inviter: status === 'Invité' ? t('inviter') : '', details}};
+    return {row: {first, last, email, phone: t('phone'), city: t('city'), department: t('department'), status, inviter: t('inviter'), details}};
   } catch (e) {
     return {error: (e as Error).message};
   }

@@ -1,4 +1,5 @@
 'use client';
+import {invitedText} from './invited-by-field';
 import {byFirstName} from './name-order';
 import {useMemo, useState} from 'react';
 import {Award, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, Landmark, TrendingUp, UserX, Users} from 'lucide-react';
@@ -149,6 +150,7 @@ export default function PiliersStats({people, attendance, meetingDay, onOpenPers
                             <strong>{r.p.first} {r.p.last}</strong>
                             <small>Absent·e depuis {r.missed} rencontre{r.missed > 1 ? 's' : ''} · dernière présence : {r.last ? dateLabel(r.last, {day: 'numeric', month: 'long', year: 'numeric'}) : 'jamais'}</small>
                             <small>{followText(follow)}</small>
+                            <small className={r.p.inviter ? '' : 'follow-missing'}>{invitedText(r.p.inviter)}</small>
                           </button>
                           {r.p.phone && <a className="relaunch-phone" href={'tel:' + r.p.phone.replace(/\s+/g, '')}>{r.p.phone}</a>}
                         </li>
@@ -158,7 +160,7 @@ export default function PiliersStats({people, attendance, meetingDay, onOpenPers
                   <DirectoryExport title="Piliers à relancer" filterLabel="absents depuis 2 rencontres ou plus" rows={relaunchRows.map((r) => ({
                     first: r.p.first, last: r.p.last, status: r.p.status, phone: r.p.phone, email: r.p.email, city: r.p.city, department: r.p.department,
                     birthday_day: r.p.birthday_day, birthday_month: r.p.birthday_month, birthday_year: r.p.birthday_year, age_range: r.p.age_range,
-                    serves: r.p.serves, service_department: r.p.service_department, vehicle: r.p.vehicle, followed: personFollow(r.p, pilierNames) || 'Non renseigné',
+                    serves: r.p.serves, service_department: r.p.service_department, vehicle: r.p.vehicle, followed: personFollow(r.p, pilierNames) || 'Non renseigné', invited: r.p.inviter || 'Non renseigné',
                     parent: '', lastPresence: r.last, note: `Absent·e depuis ${r.missed} rencontre${r.missed > 1 ? 's' : ''}`,
                   }))}/>
                 </>}

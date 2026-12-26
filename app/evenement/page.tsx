@@ -1,4 +1,5 @@
 'use client';
+import InvitedByField from '../invited-by-field';
 import {useEffect, useState} from 'react';
 import {ArrowLeft, ArrowRight, CalendarDays, Check, Clock, Download, QrCode, ShieldCheck, UserPlus, Pencil} from 'lucide-react';
 import {dateLabel} from '../dates';
@@ -174,10 +175,10 @@ export default function EventCheckin() {
             </div>
             <label>Je suis<select className="event-status-select" value={status} onChange={(e) => setStatus(e.target.value)}>{PERSON_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
             <BirthdayFields/>
-            {status === 'Invité' && <label>Qui vous a invité·e ?<input name="inviter" required maxLength={200} placeholder="Prénom et nom, ou « Venue spontanée »"/></label>}
             <VehicleField required/>
             <ServiceField required/>
             <FollowedByField required/>
+            <InvitedByField required={status !== 'Pasteur'}/>
             <p className="privacy-note"><ShieldCheck size={18}/> Ces informations servent à vous proposer des activités qui vous correspondent le mieux. Vous pouvez demander leur correction ou suppression à votre responsable.</p>
             <button className="primary" disabled={busy}>{busy ? 'Enregistrement…' : 'M’inscrire et confirmer ma présence'}<ArrowRight size={17}/></button>
             <button type="button" className="text-link" onClick={() => setStep('link')}>Retour</button>

@@ -11,7 +11,7 @@ import {downloadCsv, escapeHtml, openPrintWindow} from './print-window';
 
 export type DirectoryRow = {
   first: string; last: string; status: string; phone: string; email: string; city: string; department: string;
-  birthday_day?: number | null; birthday_month?: number | null; birthday_year?: number | null; age_range?: string | null; parent: string; lastPresence: string; vehicle?: string | null; note?: string; serves?: string | null; service_department?: string | null; followed?: string;
+  birthday_day?: number | null; birthday_month?: number | null; birthday_year?: number | null; age_range?: string | null; parent: string; lastPresence: string; vehicle?: string | null; note?: string; serves?: string | null; service_department?: string | null; followed?: string; invited?: string;
 };
 
 const birthday = (r: DirectoryRow) => r.birthday_day && r.birthday_month ? `${r.birthday_day === 1 ? '1er' : r.birthday_day} ${BIRTH_MONTHS[r.birthday_month - 1].toLowerCase()}${r.birthday_year ? ' ' + r.birthday_year : ''}` : '';
@@ -64,8 +64,8 @@ export default function DirectoryExport({title, filterLabel, rows}: {title: stri
   function excel() {
     const slug = title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     downloadCsv(`${slug}-${today}.csv`, [
-      ['Prénom', 'Nom', 'Statut', 'Téléphone', 'E-mail', 'Ville d’habitation', 'Code postal', 'Département d’habitation', 'Véhiculé(e)', 'Département de service (église)', 'Suivi par', 'Anniversaire', 'Âge', 'Parent', 'Dernière présence', 'Remarque'],
-      ...sorted.map((r) => [r.first, r.last, r.status, r.phone, r.email, r.city, r.department, dept(r), veh(r), serv(r), r.followed || '', birthday(r), ageOf(r, today), r.parent, r.lastPresence, r.note || '']),
+      ['Prénom', 'Nom', 'Statut', 'Téléphone', 'E-mail', 'Ville d’habitation', 'Code postal', 'Département d’habitation', 'Véhiculé(e)', 'Département de service (église)', 'Suivi par', 'Invité par', 'Anniversaire', 'Âge', 'Parent', 'Dernière présence', 'Remarque'],
+      ...sorted.map((r) => [r.first, r.last, r.status, r.phone, r.email, r.city, r.department, dept(r), veh(r), serv(r), r.followed || '', r.invited || '', birthday(r), ageOf(r, today), r.parent, r.lastPresence, r.note || '']),
     ]);
   }
 

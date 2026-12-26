@@ -13,7 +13,7 @@ const guard = <T,>(fn: () => T): T => { try { return fn(); } catch (e) { throw n
 const NO_MEETING = 'sans_comfrat:';
 const statusMarks = SUIVI_STATUSES.map(() => '?').join(',');
 
-type Row = {id: string; first: string; last: string; status: string; phone: string; pcreated: string; created: string; to_complete: string | null; followed_by: string | null; arrival: string; pilier: string | null; validated: string | null; received_by: string; civility: string; maiden_name: string; address: string; country: string; born_again: string; bapteme: string; bapteme_date: string; bapteme_icc: string; courses: string};
+type Row = {id: string; first: string; last: string; status: string; phone: string; inviter: string; pcreated: string; created: string; to_complete: string | null; followed_by: string | null; arrival: string; pilier: string | null; validated: string | null; received_by: string; civility: string; maiden_name: string; address: string; country: string; born_again: string; bapteme: string; bapteme_date: string; bapteme_icc: string; courses: string};
 
 /** Crée la fiche de suivi des NA et NC qui n'en ont pas encore (arrivée = date d'inscription, à corriger par un responsable). */
 async function ensureFiles() {
@@ -38,7 +38,7 @@ export async function loadFiles(opts: {pilier?: string; person?: string} = {}) {
   if (opts.pilier) { where.push('f.pilier=?', 'f.validated IS NOT NULL', `p.status IN (${statusMarks})`); params.push(opts.pilier, ...SUIVI_STATUSES); }
   if (opts.person) { where.push('f.person=?'); params.push(opts.person); }
   const [rows, steps, att, abs] = await Promise.all([
-    d.prepare(`SELECT p.id,p.first,p.last,p.status,p.phone,p.created AS pcreated,p.to_complete,pd.followed_by,f.* FROM suivi_files f JOIN people p ON p.id=f.person LEFT JOIN person_details pd ON pd.person=p.id WHERE ${where.join(' AND ')} ORDER BY p.first,p.last`).bind(...params).all<Row>(),
+    d.prepare(`SELECT p.id,p.first,p.last,p.status,p.phone,p.inviter,p.created AS pcreated,p.to_complete,pd.followed_by,f.* FROM suivi_files f JOIN people p ON p.id=f.person LEFT JOIN person_details pd ON pd.person=p.id WHERE ${where.join(' AND ')} ORDER BY p.first,p.last`).bind(...params).all<Row>(),
     d.prepare('SELECT person,step,answers,done_at,done_by,reported FROM suivi_steps').all<Omit<StepRow, 'answers'> & {person: string; answers: string}>(),
     d.prepare("SELECT a.person,a.day,a.mode FROM attendance a JOIN suivi_files f ON f.person=a.person UNION ALL SELECT person,day,'Pilier' FROM suivi_absences WHERE present=1").all<{person: string; day: string; mode: string}>(),
     d.prepare('SELECT person FROM suivi_absences WHERE present=0 AND day=?').bind(meetingDay).all<{person: string}>(),
@@ -59,7 +59,7 @@ export async function loadFiles(opts: {pilier?: string; person?: string} = {}) {
     // L'inscription tardive d'une personne déjà suivie ne doit pas effacer ses échéances.
     const created = parisDay(new Date(r.pcreated < r.created ? r.pcreated : r.created));
     return {
-      id: r.id, first: r.first, last: r.last, status: r.status, phone: r.phone, incomplete: !!r.to_complete, arrival: r.arrival, created, pilier: r.pilier, validated: r.validated, declared: declaredName(r.followed_by),
+      id: r.id, first: r.first, last: r.last, status: r.status, phone: r.phone, inviter: r.inviter, incomplete: !!r.to_complete, arrival: r.arrival, created, pilier: r.pilier, validated: r.validated, declared: declaredName(r.followed_by),
       received_by: r.received_by, civility: r.civility, maiden_name: r.maiden_name, address: r.address, country: r.country, born_again: r.born_again, bapteme: r.bapteme, bapteme_date: r.bapteme_date, bapteme_icc: r.bapteme_icc, courses: r.courses,
       journey: journey(r.arrival, created, done, today), presence: here ? 'present' : absent.has(r.id) ? 'absent' : null, presenceMode: here?.mode || null,
       comfrat: {present: mine.filter((a) => since.includes(a.day)).length, total: since.length}, invite: answers.get(r.id) || null,

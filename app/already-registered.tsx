@@ -1,4 +1,5 @@
 'use client';
+import InvitedByField from './invited-by-field';
 import {useState} from 'react';
 import {ArrowRight, Check, QrCode, UserCheck, UserPlus, X} from 'lucide-react';
 import {Dialog, DialogContent, DialogDescription, DialogTitle} from '@/components/ui/dialog';
@@ -76,10 +77,10 @@ export default function AlreadyRegistered({onFound, scanner, onNewRegistration}:
       </div>
       <label>Je suis<select value={status} onChange={(e) => setStatus(e.target.value)}>{PERSON_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
       <BirthdayFields/>
-      {status === 'Invité' && <label>Qui vous a invité·e ?<input name="inviter" required maxLength={200} placeholder="Prénom et nom, ou « Venue spontanée »"/></label>}
       <VehicleField required/>
       <ServiceField required/>
       <FollowedByField required/>
+      <InvitedByField required={status !== 'Pasteur'}/>
       {error && <p className="form-error" role="alert">{error}</p>}
       <button className="primary confirm-button" disabled={busy}><Check size={18}/> {busy ? 'Enregistrement…' : 'JE VALIDE MA PRÉSENCE'}</button>
     </form>

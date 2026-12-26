@@ -22,7 +22,7 @@ export async function POST(req: Request) {
       if (typeof b[key] !== 'string' || !(b[key] as string).trim() || (b[key] as string).length > 200) return json({error: 'Veuillez compléter tous les champs.'}, 400);
     }
     const status = b.status as string;
-    if (!PERSON_STATUSES.includes(status) || !/^\S+@\S+\.\S+$/.test(b.email as string) || !/^\+?[\d\s().-]{8,25}$/.test(b.phone as string) || (status === 'Invité' && (typeof b.inviter !== 'string' || !b.inviter.trim() || b.inviter.length > 200))) {
+    if (!PERSON_STATUSES.includes(status) || !/^\S+@\S+\.\S+$/.test(b.email as string) || !/^\+?[\d\s().-]{8,25}$/.test(b.phone as string) || (b.inviter !== undefined && (typeof b.inviter !== 'string' || b.inviter.length > 200)) || (status === 'Invité' && !(b.inviter as string | undefined)?.trim())) {
       return json({error: 'Vérifiez votre e-mail, votre téléphone et votre invitation.'}, 400);
     }
     let details;
@@ -35,8 +35,8 @@ export async function POST(req: Request) {
     const now = new Date().toISOString();
     try {
       await d.batch([
-        d.prepare('UPDATE people SET first=?,last=?,email=?,phone=?,city=?,department=?,status=?,inviter=?,created=?,to_complete=NULL WHERE id=?')
-          .bind((b.first as string).trim(), (b.last as string).trim(), (b.email as string).trim().toLowerCase(), (b.phone as string).trim(), (b.city as string).trim(), (b.department as string).trim(), status, status === 'Invité' ? (b.inviter as string).trim() : '', now, p.id),
+        d.prepare('UPDATE people SET first=?,last=?,email=?,phone=?,city=?,department=?,status=?,inviter=COALESCE(?,inviter),created=?,to_complete=NULL WHERE id=?')
+          .bind((b.first as string).trim(), (b.last as string).trim(), (b.email as string).trim().toLowerCase(), (b.phone as string).trim(), (b.city as string).trim(), (b.department as string).trim(), status, typeof b.inviter === 'string' ? b.inviter.trim() : null, now, p.id),
         d.prepare('INSERT INTO person_details(person,birthday_day,birthday_month,birthday_year,age_range,vehicle,serves,service_department,followed_by) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(person) DO UPDATE SET birthday_day=excluded.birthday_day,birthday_month=excluded.birthday_month,birthday_year=excluded.birthday_year,age_range=excluded.age_range,vehicle=excluded.vehicle,serves=excluded.serves,service_department=excluded.service_department,followed_by=excluded.followed_by')
           .bind(p.id, details.birthday_day, details.birthday_month, details.birthday_year, details.age_range, details.vehicle, details.serves, details.service_department, details.followed_by),
       ]);

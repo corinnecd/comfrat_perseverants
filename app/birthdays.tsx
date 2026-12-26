@@ -1,4 +1,5 @@
 'use client';
+import {invitedText} from './invited-by-field';
 import {useState} from 'react';
 import {Cake, CalendarHeart, Gift, History, PartyPopper} from 'lucide-react';
 import type {Person} from './data';
@@ -31,6 +32,7 @@ export default function BirthdaysPage({people, today}: {people: Person[]; today:
   // « Suivi par » : nom du pilier affiché à côté de chaque anniversaire.
   const piliers = new Map(people.filter((p) => p.status === 'Pilier').map((p) => [p.id, `${p.first} ${p.last}`]));
   const suivi = (p: Person) => { if (p.status === 'Enfant') return null; const n = followedByLabel(p.followed_by, piliers) || p.followed_by_name; return <em className={'birthday-follow' + (n ? '' : ' follow-missing')}>{!n ? '(suivi par : non renseigné)' : n === 'Pas encore suivi·e' ? '(pas encore suivi·e)' : `(suivi par ${n})`}</em>; };
+  const invite = (p: Person) => p.status === 'Enfant' ? null : <em className={'birthday-follow invited-line' + (p.inviter ? '' : ' follow-missing')}>({p.inviter ? invitedText(p.inviter).replace(/^[IV]/, (c) => c.toLowerCase()) : 'invité par : non renseigné'})</em>;
   const sunday = featuredSunday(today);
   const weekday = toDate(today).getUTCDay();
   const withBirthday = people.filter((p) => p.birthday_day && p.birthday_month);
@@ -84,7 +86,7 @@ export default function BirthdaysPage({people, today}: {people: Person[]; today:
               {celebrants.map((p, i) => (
                 <li key={p.id} style={{animationDelay: `${i * 80}ms`}}>
                   <span className={'birthday-avatar tone-' + (i % 5)}>{initials(p)}</span>
-                  <span><strong>{p.first} {p.last.toUpperCase()}</strong>{suivi(p)}<small><Cake size={13}/> {dateLabel(sunday, {day: 'numeric', month: 'long'})}</small></span>
+                  <span><strong>{p.first} {p.last.toUpperCase()}</strong>{suivi(p)}{invite(p)}<small><Cake size={13}/> {dateLabel(sunday, {day: 'numeric', month: 'long'})}</small></span>
                 </li>
               ))}
             </ul>
@@ -103,7 +105,7 @@ export default function BirthdaysPage({people, today}: {people: Person[]; today:
             {upcoming.map(({p, date}, i) => (
               <li key={p.id}>
                 <span className={'birthday-avatar small tone-' + (i % 5)}>{initials(p)}</span>
-                <span className="birthday-list-name"><strong>{p.first} {p.last.toUpperCase()}</strong>{suivi(p)}<small>{dateLabel(date, {weekday: 'long', day: 'numeric', month: 'long'})}</small></span>
+                <span className="birthday-list-name"><strong>{p.first} {p.last.toUpperCase()}</strong>{suivi(p)}{invite(p)}<small>{dateLabel(date, {weekday: 'long', day: 'numeric', month: 'long'})}</small></span>
                 <span className="birthday-when">{inDays(date)}</span>
               </li>
             ))}
@@ -128,7 +130,7 @@ export default function BirthdaysPage({people, today}: {people: Person[]; today:
             {past.map(({p, date}, i) => (
               <li key={p.id}>
                 <span className={'birthday-avatar small tone-' + (i % 5)}>{initials(p)}</span>
-                <span className="birthday-list-name"><strong>{p.first} {p.last.toUpperCase()}</strong>{suivi(p)}<small>{dateLabel(date, {weekday: 'long', day: 'numeric', month: 'long'})}</small></span>
+                <span className="birthday-list-name"><strong>{p.first} {p.last.toUpperCase()}</strong>{suivi(p)}{invite(p)}<small>{dateLabel(date, {weekday: 'long', day: 'numeric', month: 'long'})}</small></span>
                 <span className="birthday-when">{daysAgo(date)}</span>
               </li>
             ))}

@@ -1,4 +1,5 @@
 'use client';
+import {invitedText} from './invited-by-field';
 import {byFirstName} from './name-order';
 import {Fragment, useCallback, useEffect, useState} from 'react';
 import {ChevronDown, Check, FileDown, FileSpreadsheet, MessageSquare} from 'lucide-react';
@@ -155,7 +156,7 @@ export default function SuiviView({onCount}: {onCount: (n: number) => void}) {
           <tbody><tr className="suivi-group-day"><th scope="rowgroup" colSpan={7}><span>Service du {dateLabel(day)}<small>{plural(group.length, 'personne suivie', 'personnes suivies')} par {plural(names.length, 'pilier', 'piliers')}</small></span></th></tr></tbody>
           {names.map((name) => { const mine = group.filter((f) => f.pilier === name); const key = day + name, open = openGroups.includes(key) || !!only.pilier || listed.length <= 6; return <tbody key={name} className={open ? '' : 'closed'}>
             <tr className="suivi-group-pilier"><th scope="rowgroup" colSpan={7}><button type="button" className="panel-toggle" aria-expanded={open} onClick={() => setOpenGroups(openGroups.includes(key) ? openGroups.filter((x) => x !== key) : [...openGroups, key])}><span>{name}<small>{plural(mine.length, 'personne', 'personnes')}</small></span><ChevronDown size={18}/></button></th></tr>
-            {mine.map((f) => <tr key={f.id}>{row(f).map((c, j) => j === 0 ? <th key={j} scope="row"><button type="button" className="text-link" onClick={() => { setError(''); setOpenId(f.id); window.scrollTo(0, 0); }}>{c}</button></th> : j === 2 || j === 3 ? null : <td key={j} data-label={HEAD[j]} className={j > 3 && j < 8 ? 'st-' + f.journey.steps[j - 4].state : ''}>{c}</td>)}</tr>)}
+            {mine.map((f) => <tr key={f.id}>{row(f).map((c, j) => j === 0 ? <th key={j} scope="row"><button type="button" className="text-link" onClick={() => { setError(''); setOpenId(f.id); window.scrollTo(0, 0); }}>{c}</button><small className="invited-line">{invitedText(f.inviter)}</small></th> : j === 2 || j === 3 ? null : <td key={j} data-label={HEAD[j]} className={j > 3 && j < 8 ? 'st-' + f.journey.steps[j - 4].state : ''}>{c}</td>)}</tr>)}
           </tbody>; })}
         </Fragment>; })}</table></div>{!listed.length && <p className="empty">{valid.length ? 'Aucune personne ne correspond à ces filtres.' : 'Validez une attribution pour commencer le suivi.'}</p>}</section>
       </div>
