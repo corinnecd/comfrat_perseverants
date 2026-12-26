@@ -1,3 +1,4 @@
+import {byFirstName} from './name-order';
 import {db, isUniqueViolation} from '../db/raw';
 import {parisDay} from './dates';
 import {normText} from './people-import';
@@ -64,6 +65,7 @@ export async function loadFiles(opts: {pilier?: string; person?: string} = {}) {
       comfrat: {present: mine.filter((a) => since.includes(a.day)).length, total: since.length}, invite: answers.get(r.id) || null,
     };
   });
+  files.sort(byFirstName);
   return {files, meetingDay, today, cancelled, next, sunday: {day: sunday.day, open: sunday.open && !cancelled.includes(sunday.day)}};
 }
 

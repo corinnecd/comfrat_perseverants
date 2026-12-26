@@ -1,4 +1,5 @@
 'use client';
+import {byFirstName} from './name-order';
 import {Fragment, useCallback, useEffect, useState} from 'react';
 import {ChevronDown, Check, FileDown, FileSpreadsheet, MessageSquare} from 'lucide-react';
 import {dateLabel, parisDay} from './dates';
@@ -67,7 +68,7 @@ export default function SuiviView({onCount}: {onCount: (n: number) => void}) {
   const current = service && (service === ALL || services.includes(service)) ? service : services[0] || ALL;
   // Rangées par service (date d'arrivée), puis par pilier, puis par ordre alphabétique : tableau et export Excel.
   const byName = (a: string, b: string) => a.localeCompare(b, 'fr', {sensitivity: 'base'});
-  const sorted = [...valid].sort((a, b) => a.arrival.localeCompare(b.arrival) || byName(a.pilier!, b.pilier!) || byName(a.first, b.first) || byName(a.last, b.last));
+  const sorted = [...valid].sort((a, b) => a.arrival.localeCompare(b.arrival) || byName(a.pilier!, b.pilier!) || byFirstName(a, b));
   const files = sorted.filter((f) => current === ALL || f.arrival === current);
   // Tableau « Personnes suivies » : tous les services par défaut, avec ses propres filtres.
   const listed = sorted.filter((f) => (!only.status || f.status === only.status) && (!only.arrival || f.arrival === only.arrival) && (!only.pilier || f.pilier === only.pilier));

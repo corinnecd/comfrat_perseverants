@@ -1,4 +1,5 @@
 'use client';
+import {byFirstName} from './name-order';
 import {useEffect, useState} from 'react';
 import {Baby, Cake, Check, MessageSquareWarning, Search, Send, UserPlus, Users, Trash2, X} from 'lucide-react';
 import {CHILD_STATUS} from './data';
@@ -71,7 +72,7 @@ export default function AccueilPanel({showQr = true}: {showQr?: boolean}) {
 
   const terms = normalize(query).split(/\s+/).filter(Boolean);
   const matches = terms.length && normalize(query).length >= 2 ? people.filter((p) => terms.every((t) => normalize(p.first + ' ' + p.last).includes(t))).slice(0, 8) : [];
-  const presentList = people.filter((p) => present.has(p.id)).sort((a, b) => a.last.localeCompare(b.last, 'fr') || a.first.localeCompare(b.first, 'fr'));
+  const presentList = people.filter((p) => present.has(p.id)).sort(byFirstName);
   const kids = presentList.filter((p) => p.status === CHILD_STATUS).length;
   const isBirthday = (p: Light) => birthdayOn(p.birthday_day, p.birthday_month, today) || (!!day && day >= today && birthdayOn(p.birthday_day, p.birthday_month, day));
   const setC = (k: keyof typeof emptyChild) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setChild((c) => ({...c, [k]: e.target.type === 'checkbox' ? (e.target as HTMLInputElement).checked : e.target.value}));

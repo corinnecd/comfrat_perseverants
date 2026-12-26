@@ -1,4 +1,5 @@
 'use client';
+import {byFirstName} from './name-order';
 import {useState} from 'react';
 import {Check, Download, FileUp, Info, Upload} from 'lucide-react';
 import {downloadCsv} from './print-window';
@@ -136,7 +137,7 @@ export default function ImportPeople({pending, demo, onDone}: {pending: Person[]
             </div>
           </div>
         )}
-        {pending.length > 0 && <details className="import-pending"><summary>{pending.length > 1 ? `Voir les ${pending.length} fiches à compléter` : 'Voir la fiche à compléter'}</summary><ul>{[...pending].sort((a, b) => a.last.localeCompare(b.last, 'fr')).map((p) => <li key={p.id}>{p.first} {p.last} <small>{p.email || 'sans e-mail'}</small></li>)}</ul></details>}
+        {pending.length > 0 && <details className="import-pending"><summary>{pending.length > 1 ? `Voir les ${pending.length} fiches à compléter` : 'Voir la fiche à compléter'}</summary><ul>{[...pending].sort(byFirstName).map((p) => <li key={p.id}>{p.first} {p.last} <small>{p.email || 'sans e-mail'}</small></li>)}</ul></details>}
       </div>
     </section>
   );

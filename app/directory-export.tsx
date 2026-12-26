@@ -1,4 +1,5 @@
 'use client';
+import {byFirstName} from './name-order';
 import {useState} from 'react';
 import {Copy, Send, Share2, Printer, MessageSquare, FileSpreadsheet, FileDown} from 'lucide-react';
 import {downloadTablePdf, pdfFileName} from './pdf-export';
@@ -26,7 +27,7 @@ const last = (r: DirectoryRow) => r.lastPresence ? dateLabel(r.lastPresence, {da
  */
 export default function DirectoryExport({title, filterLabel, rows}: {title: string; filterLabel: string; rows: DirectoryRow[]}) {
   const [notice, setNotice] = useState('');
-  const sorted = [...rows].sort((a, b) => a.last.localeCompare(b.last, 'fr') || a.first.localeCompare(b.first, 'fr'));
+  const sorted = [...rows].sort(byFirstName);
   const today = new Date().toLocaleDateString('en-CA', {timeZone: 'Europe/Paris'});
   const subtitle = `${filterLabel} · au ${dateLabel(today, {day: 'numeric', month: 'long', year: 'numeric'})}`;
   const count = `${sorted.length} personne${sorted.length > 1 ? 's' : ''}`;

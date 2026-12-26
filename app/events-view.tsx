@@ -1,4 +1,5 @@
 'use client';
+import {byFirstName} from './name-order';
 import {useCallback, useEffect, useState} from 'react';
 import {personFollow, followText} from './followed-by-field';
 import {CalendarPlus, Check, ChevronDown, ChevronUp, Clock, Maximize2, Pencil, Play, Search, Square, Trash2, X} from 'lucide-react';
@@ -60,7 +61,7 @@ export default function EventsView({people}: {people: Person[]}) {
     const r = await fetch('/api/events?id=' + encodeURIComponent(id), {cache: 'no-store'});
     const b = (await r.json()) as {attendees?: Attendee[]; error?: string};
     if (!r.ok) throw Error(b.error || 'Présents indisponibles.');
-    setAttendees(b.attendees || []);
+    setAttendees((b.attendees || []).sort(byFirstName));
   }, []);
 
   useEffect(() => {

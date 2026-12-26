@@ -1,4 +1,5 @@
 'use client';
+import {byFirstName} from './name-order';
 import {useState} from 'react';
 import {Copy, Send, Share2, Printer, MessageSquare, FileSpreadsheet, FileDown} from 'lucide-react';
 import {downloadTablePdf, pdfFileName} from './pdf-export';
@@ -23,7 +24,7 @@ const hour = (iso: string) => {
 export default function PresenceExport({day, rows, label}: {day: string; rows: PresenceRow[]; label?: string}) {
   const what = label ? `« ${label} »` : 'la rencontre';
   const [notice, setNotice] = useState('');
-  const sorted = [...rows].sort((a, b) => a.last.localeCompare(b.last, 'fr') || a.first.localeCompare(b.first, 'fr'));
+  const sorted = [...rows].sort(byFirstName);
   const kids = sorted.filter((r) => r.status === 'Enfant').length;
   const dayText = day ? dateLabel(day, {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}) : '';
   const totalText = `${sorted.length} présent${sorted.length > 1 ? 's' : ''}${kids ? ` dont ${kids} enfant${kids > 1 ? 's' : ''}` : ''}`;

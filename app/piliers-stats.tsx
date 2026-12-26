@@ -1,4 +1,5 @@
 'use client';
+import {byFirstName} from './name-order';
 import {useMemo, useState} from 'react';
 import {Award, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, Landmark, TrendingUp, UserX, Users} from 'lucide-react';
 import {dateLabel, type Attendance, type Person} from './data';
@@ -45,7 +46,7 @@ export default function PiliersStats({people, attendance, meetingDay, onOpenPers
   const [hover, setHover] = useState<number | null>(null);
   const [expanded, setExpanded] = useState(false);
 
-  const piliers = useMemo(() => people.filter((p) => p.status === 'Pilier').sort((a, b) => a.first.localeCompare(b.first, 'fr')), [people]);
+  const piliers = useMemo(() => people.filter((p) => p.status === 'Pilier').sort(byFirstName), [people]);
   const pilierIds = useMemo(() => new Set(piliers.map((p) => p.id)), [piliers]);
   // (Les pastilles montrent jusqu’aux 8 dernières rencontres ; il y en a moins tant que l’historique est court.)
   // Rencontres = jours où au moins une présence a été enregistrée (Com’Frat), jusqu’à la rencontre en cours.
