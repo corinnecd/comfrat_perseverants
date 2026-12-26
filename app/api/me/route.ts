@@ -1,3 +1,4 @@
+import {hasInviter} from '../../data';
 import {db, isUniqueViolation} from '../../../db/raw';
 import {parseCookie} from '../../checkin-session';
 import {ensurePersonDetails} from '../../person-details-store';
@@ -27,7 +28,7 @@ export async function GET(req: Request) {
     const person = await me(req, url.searchParams.get('token'));
     if (!person) return json({error: 'Votre fiche n’a pas été retrouvée. Scannez votre QR personnel.'}, 401);
     // Sans confirmation récente de l'e-mail : seulement le prénom (et la réponse « véhiculé·e »).
-    if (url.searchParams.get('full') !== '1') return json({person: {first: person.first, vehicle: person.vehicle}});
+    if (url.searchParams.get('full') !== '1') return json({person: {first: person.first, vehicle: person.vehicle, askInviter: hasInviter(person.status) && !(person.inviter || '').trim()}});
     if (!(await hasEditGrant(req, person.id))) return json({needsEmail: true, first: person.first}, 403);
     const {status, inviter, first, last, email, phone, city, department, birthday_day, birthday_month, birthday_year, age_range, vehicle, serves, service_department, followed_by} = person;
     return json({person: {status, inviter, first, last, email, phone, city, department, birthday_day, birthday_month, birthday_year, age_range, vehicle, serves, service_department, followed_by}});
@@ -56,6 +57,13 @@ export async function POST(req: Request) {
       if (!vehicle) return json({error: 'Répondez oui ou non.'}, 400);
       await db().prepare('INSERT INTO person_details(person,vehicle) VALUES(?,?) ON CONFLICT(person) DO UPDATE SET vehicle=excluded.vehicle').bind(person.id, vehicle).run();
       return json({ok: true, vehicle});
+    }
+    // Réponse rapide (« Invité par ») : complète une fiche vide, ne remplace jamais un nom déjà donné.
+    if (b.action === 'inviter') {
+      const inviter = typeof b.inviter === 'string' ? b.inviter.trim() : '';
+      if (!inviter || inviter.length > 200 || !hasInviter(person.status)) return json({error: 'Indiquez le prénom et le nom de la personne.'}, 400);
+      await db().prepare("UPDATE people SET inviter=? WHERE id=? AND TRIM(inviter)=''").bind(inviter, person.id).run();
+      return json({ok: true});
     }
     if (!(await hasEditGrant(req, person.id))) return json({error: 'Pour modifier votre fiche, confirmez d’abord votre e-mail.', needsEmail: true}, 403);
     for (const key of ['first', 'last', 'email', 'phone', 'city', 'department']) {
