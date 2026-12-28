@@ -164,8 +164,7 @@ export default function EventsView({people}: {people: Person[]}) {
                   <small>{dateLabel(ev.day, {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'})} · <Clock size={12}/> {hourLabel(ev.opens_at)} – {closeHourLabel(ev.opens_at, ev.closes_at)}</small>
                 </div>
                 <span className={'event-badge ' + ev.status}>{STATUS_LABEL[ev.status]}</span>
-                <span className="count-pill">{ev.present} présent{ev.present > 1 ? 's' : ''}</span>
-                {ev.present > 0 && <span className="count-pill pilier-pill">dont {ev.piliers} pilier{ev.piliers > 1 ? 's' : ''}</span>}
+                <div className="event-total"><strong>{ev.present}</strong><span>présent{ev.present > 1 ? 's' : ''}{ev.present > 0 && <small>dont {ev.piliers} pilier{ev.piliers > 1 ? 's' : ''}</small>}</span></div>
               </div>
               <div className="event-item-actions">
                 <a className="secondary" href={'/evenement/qr?e=' + encodeURIComponent(ev.token)} target="_blank" rel="noopener"><Maximize2 size={15}/> Afficher le QR</a>

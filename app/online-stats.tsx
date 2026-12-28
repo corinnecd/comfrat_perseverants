@@ -1,4 +1,5 @@
 'use client';
+import PresenceTotal from './presence-total';
 import {useEffect, useMemo, useState} from 'react';
 import {Award, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, Globe, Landmark, TrendingUp, Users} from 'lucide-react';
 import {dateLabel, type Person} from './data';
@@ -88,11 +89,11 @@ export default function OnlineStats({people, today}: {people: Person[]; today: s
       </div>
       <div className="piliers-body">
         <div className="piliers-periods online-tabs" role="tablist">
-          {TABS.map((t) => <button key={t.kind} type="button" role="tab" aria-selected={tab === t.kind} className={tab === t.kind ? 'primary' : 'secondary'} onClick={() => { setTab(t.kind); setExpanded(false); }}>{t.label}</button>)}
+          {TABS.map((t) => <button key={t.kind} type="button" role="tab" aria-selected={tab === t.kind} className={tab === t.kind ? 'primary' : 'secondary'} onClick={() => { setTab(t.kind); setExpanded(false); setHover(null); }}>{t.label}</button>)}
         </div>
         <div className="piliers-filters">
           <div className="piliers-periods" role="group" aria-label="Période">
-            {PERIODS.map((p) => <button key={p.key} type="button" className={period === p.key ? 'primary' : 'secondary'} onClick={() => { setPeriod(p.key); setOffset(0); }}>{p.label}</button>)}
+            {PERIODS.map((p) => <button key={p.key} type="button" className={period === p.key ? 'primary' : 'secondary'} onClick={() => { setPeriod(p.key); setOffset(0); setHover(null); }}>{p.label}</button>)}
           </div>
           <div className="piliers-nav">
             <button type="button" className="secondary" aria-label="Période précédente" onClick={() => setOffset((o) => o - 1)}><ChevronLeft size={16}/></button>
@@ -101,6 +102,7 @@ export default function OnlineStats({people, today}: {people: Person[]; today: s
           </div>
         </div>
         {error ? <p className="form-error">{error}</p> : data === null ? <p className="welcome-hint">Chargement…</p> : <>
+          {(hover !== null && events[hover] || lastEvent) && (() => { const e = (hover !== null && events[hover]) || lastEvent!; return <PresenceTotal online n={e.attendees.length} title={e.name} day={e.day} piliers={piliersAt(e)}/>; })()}
           <div className="piliers-tiles">
             <div><span><Globe size={15}/> Rencontres</span><strong>{events.length}</strong></div>
             <div><span><Users size={15}/> Participants en moyenne</span><strong>{avg}</strong>{audience && <em>sur {audience.length} {info.audience === 'piliers' ? 'piliers et pasteurs' : 'membres du conseil'}</em>}</div>

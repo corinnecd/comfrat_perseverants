@@ -72,8 +72,8 @@ export default function PiliersEvents({people, attendance, today}: {people: Pers
                           <span><strong>{m.name}</strong><small>{dateLabel(m.day, {weekday: 'short', day: 'numeric', month: 'long', year: 'numeric'})}</small><small className={'meeting-type' + (m.online ? ' online' : '')}>{m.online ? <Globe size={13}/> : <MapPin size={13}/>} {m.online ? 'En ligne' : 'En présentiel'}</small></span>
                           {open ? <ChevronUp size={16}/> : <ChevronDown size={16}/>}
                         </button></td>
-                        <td>{m.attendees.length}</td>
-                        <td><b>{m.present.length}</b> / {piliers.length}</td>
+                        <td><b className="big-count">{m.attendees.length}</b></td>
+                        <td><b className="big-count">{m.present.length}</b> / {piliers.length}</td>
                       </tr>
                       {open && <tr className="meeting-names"><td colSpan={3}>{m.present.length ? m.present.map((p) => `${p.first} ${p.last}`).join(', ') : 'Aucun pilier présent.'}</td></tr>}
                     </Fragment>
