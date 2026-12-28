@@ -17,10 +17,11 @@ export async function GET(req: Request) {
     const own = parseCookie(req, 'comfrat_person');
     const p = own ? await db().prepare("SELECT id,first,status FROM people WHERE token=? AND status<>'Enfant'").bind(own).first<{id: string; first: string; status: string}>() : null;
     const out = [];
+    // `code` (inscription + présence) : seulement pour les rencontres ouvertes à tous, jamais pour les piliers ou le conseil.
     for (const e of events) {
       const info = kindInfo(e.kind)!;
       const already = p ? !!(await db().prepare('SELECT person FROM event_attendance WHERE event=? AND person=?').bind(e.id, p.id).first()) : false;
-      out.push({id: e.id, name: e.name, kind: e.kind, audience: info.audience, day: e.day, closesAt: e.closes_at, alreadyPresent: already, allowed: p ? await canAttend(e.kind, p.id, p.status) : null});
+      out.push({id: e.id, name: e.name, kind: e.kind, audience: info.audience, day: e.day, closesAt: e.closes_at, code: info.audience === 'tous' ? e.token : undefined, alreadyPresent: already, allowed: p ? await canAttend(e.kind, p.id, p.status) : null});
     }
     return json({events: out, first: p?.first || null, next: out.length ? [] : nextRecurring()});
   } catch (e) {

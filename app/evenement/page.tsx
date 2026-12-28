@@ -63,7 +63,8 @@ export default function EventCheckin() {
         if (b.event.status !== 'open') { setStep('closed'); return; }
         if (b.first) { setFirst(b.first); setAlready(!!b.alreadyPresent); setStep(b.alreadyPresent ? 'done' : 'confirm'); }
         else {
-          setStep('link');
+          // « Première connexion » (page En ligne) : le formulaire s'ouvre directement.
+          setStep(new URLSearchParams(location.search).get('nouveau') === '1' ? 'new' : 'link');
           // Même chose que /accueil : si l'appareil a un cookie reconnu, on affiche le prénom
           // dans le hero (« BIENVENUE CORINNE »), même si la personne n'a pas encore été
           // check-in pour CET événement.

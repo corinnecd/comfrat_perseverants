@@ -1,10 +1,10 @@
 'use client';
 import MyPoints from '../my-points';
 import {useCallback, useEffect, useState} from 'react';
-import {ArrowLeft, Check, Clock, Globe, Lock} from 'lucide-react';
+import {ArrowLeft, Check, Clock, Globe, Lock, UserPlus} from 'lucide-react';
 import AlreadyRegistered from '../already-registered';
 
-type OnlineEvent = {id: string; name: string; kind: string; audience: 'tous' | 'piliers' | 'conseil'; day: string; closesAt: string; alreadyPresent: boolean; allowed: boolean | null};
+type OnlineEvent = {id: string; name: string; kind: string; audience: 'tous' | 'piliers' | 'conseil'; day: string; closesAt: string; code?: string; alreadyPresent: boolean; allowed: boolean | null};
 type Next = {kind: string; label: string; opens: string; starts: string};
 const hour = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris'});
 const when = (iso: string) => new Date(iso).toLocaleString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris'});
@@ -66,11 +66,14 @@ export default function EnLignePage() {
                 ? (ev.allowed === false
                     ? <p className="form-error">{ev.audience === 'piliers' ? 'Cette réunion est réservée aux piliers.' : 'Cette réunion est réservée aux membres du conseil.'}</p>
                     : <button type="button" className="primary confirm-button" disabled={!!busy} onClick={() => void validate(ev)}><Check/> {busy === ev.id ? 'Enregistrement…' : 'JE VALIDE MA PRÉSENCE'}</button>)
-                : <AlreadyRegistered onFound={async (name, tok) => { setFirst(name); await validate(ev, tok); }}/>}
+                : <>
+                  <AlreadyRegistered onFound={async (name, tok) => { setFirst(name); await validate(ev, tok); }}/>
+                  {ev.code && <a className="primary online-register" href={'/evenement?nouveau=1&e=' + encodeURIComponent(ev.code)}><UserPlus size={18}/> Première connexion : je m’inscris et je valide ma présence</a>}
+                </>}
           </article>
         ))}
         {error && <p className="form-error" role="alert">{error}</p>}
-        {events && events.length > 0 && !first && <p className="welcome-hint">Pas encore inscrit·e ? Inscrivez-vous lors de la Com’Frat du dimanche, ou demandez à un responsable de créer votre fiche.</p>}
+        {events && events.length > 0 && !first && !events.some((e) => e.code) && <p className="welcome-hint">Pas encore inscrit·e ? Inscrivez-vous lors de la Com’Frat du dimanche, ou demandez à un responsable de créer votre fiche.</p>}
         {Object.keys(done).length > 0 && <MyPoints token={lastToken} refreshKey={Object.keys(done).join()}/>}
         {first && <button type="button" className="text-link not-me" onClick={() => void notMe()}>Ce n’est pas vous, {first} ? Changer de personne</button>}
       </section>
