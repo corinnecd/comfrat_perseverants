@@ -4,8 +4,8 @@ import {computeAge} from './birthday-utils';
 import {CHILD_AGE_RANGES,YOUNG_AGE_RANGES} from './person-details';
 export {parisDay,sunday,dateLabel} from './dates';
 export const PERSON_STATUSES = ['Pasteur', 'Pilier', 'Membre', 'Nouveau', 'NA', 'NC', 'Invité'];
-/** « Invité par » concerne les membres, NA, NC et invités, pas les pasteurs, les piliers ni les enfants. */
-export const hasInviter = (status: string) => !['Pasteur', 'Pilier', 'Enfant'].includes(status);
+/** « Invité par » concerne uniquement les NA, les NC et les invités. */
+export const hasInviter = (status: string) => ['NA', 'NC', 'Invité'].includes(status);
 export const MEMBER_STATUSES = ['Membre', 'Pilier', 'Pasteur'];
 /** « À recontacter » : uniquement les nouvelles personnes de ces statuts, inscrites depuis cette date, tant qu'elles n'ont pas été recontactées. */
 export const RECONTACT_STATUSES = ['Nouveau', 'NA', 'NC', 'NA-NC', 'Invité'];
