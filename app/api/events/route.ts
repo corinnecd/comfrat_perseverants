@@ -1,6 +1,6 @@
 import {db} from '../../../db/raw';
 import {accessRole, ensureSimpleAccess} from '../../feedback-access';
-import {openTodayInstead} from '../../online';
+import {openTodayInstead, recurringWindow} from '../../online';
 import {eventStatus, markEventPresence, parisTime, type EventRow} from '../../events-store';
 
 export const dynamic = 'force-dynamic';
@@ -24,9 +24,10 @@ export async function GET(req: Request) {
         FROM event_attendance ea JOIN people p ON p.id=ea.person WHERE ea.event=? ORDER BY p.last,p.first`).bind(id).all();
       return json({event: {...ev, status: eventStatus(ev)}, attendees: rows.results});
     }
-    const events = await d.prepare(`SELECT e.*,(SELECT COUNT(*) FROM event_attendance ea WHERE ea.event=e.id) AS present
-      FROM events e ORDER BY e.day DESC, e.opens_at DESC`).all<EventRow & {present: number | string}>();
-    return json({events: events.results.map((e) => ({...e, present: Number(e.present), status: eventStatus(e)}))});
+    const events = await d.prepare(`SELECT e.*,(SELECT COUNT(*) FROM event_attendance ea WHERE ea.event=e.id) AS present,
+        (SELECT COUNT(*) FROM event_attendance ea JOIN people p ON p.id=ea.person WHERE ea.event=e.id AND p.status='Pilier') AS piliers
+      FROM events e ORDER BY e.day DESC, e.opens_at DESC`).all<EventRow & {present: number | string; piliers: number | string}>();
+    return json({events: events.results.map((e) => ({...e, present: Number(e.present), piliers: Number(e.piliers), status: eventStatus(e)}))});
   } catch (e) {
     console.error(e);
     return json({error: 'Service indisponible. Réessayez.'}, 503);
@@ -64,6 +65,9 @@ export async function POST(req: Request) {
         return json({ok: true, id});
       }
       if (typeof b.id !== 'string') return json({error: 'Événement introuvable.'}, 400);
+      // Heures inchangées dans le formulaire : on garde la fermeture au lendemain soir des rencontres régulières.
+      const old = await d.prepare('SELECT day,closes_at FROM events WHERE id=?').bind(b.id).first<{day: string; closes_at: string}>();
+      if (old && old.day === day && old.closes_at > closes && (Date.parse(old.closes_at) - Date.parse(closes)) % 86400000 === 0) closes = old.closes_at;
       await d.prepare('UPDATE events SET name=?,day=?,opens_at=?,closes_at=?,kind=? WHERE id=?').bind(name, day, opens, closes, kind, b.id).run();
       return json({ok: true});
     }
@@ -76,7 +80,9 @@ export async function POST(req: Request) {
       if (await openTodayInstead(ev)) return json({ok: true, today: true});
       // Ouvre tout de suite ; si la fermeture prévue est déjà passée, la repousse à la fin de la journée.
       const endOfDay = parisTime(ev.day, '23:59');
+      const planned = recurringWindow(ev)?.closes;
       const end = Date.parse(ev.closes_at) > Date.now() ? ev.closes_at
+        : planned && planned > now ? planned
         : endOfDay && Date.parse(endOfDay) > Date.now() ? endOfDay
         : new Date(Date.now() + 4 * 3600000).toISOString();
       await d.prepare('UPDATE events SET opens_at=?,closes_at=? WHERE id=?').bind(now, end, ev.id).run();

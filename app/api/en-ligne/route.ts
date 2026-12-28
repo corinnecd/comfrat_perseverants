@@ -1,7 +1,7 @@
 import {db} from '../../../db/raw';
 import {parseCookie, personCookie} from '../../checkin-session';
 import {markEventPresence} from '../../events-store';
-import {canAttend, kindInfo, nextRecurring, openOnlineEvents, RECURRING} from '../../online';
+import {canAttend, kindInfo, nextRecurring, openOnlineEvents, RECURRING, recurringWindow} from '../../online';
 
 export const dynamic = 'force-dynamic';
 const json = (data: unknown, status = 200, headers: Record<string, string> = {}) => Response.json(data, {status, headers: {'Cache-Control': 'no-store', ...headers}});
@@ -21,7 +21,7 @@ export async function GET(req: Request) {
     for (const e of events) {
       const info = kindInfo(e.kind)!;
       const already = p ? !!(await db().prepare('SELECT person FROM event_attendance WHERE event=? AND person=?').bind(e.id, p.id).first()) : false;
-      out.push({id: e.id, name: e.name, kind: e.kind, audience: info.audience, day: e.day, closesAt: e.closes_at, code: info.audience === 'tous' ? e.token : undefined, alreadyPresent: already, allowed: p ? await canAttend(e.kind, p.id, p.status) : null});
+      out.push({id: e.id, name: e.name, kind: e.kind, audience: info.audience, day: e.day, closesAt: e.closes_at, over: (recurringWindow(e)?.ends ?? e.closes_at) <= new Date().toISOString(), code: info.audience === 'tous' ? e.token : undefined, alreadyPresent: already, allowed: p ? await canAttend(e.kind, p.id, p.status) : null});
     }
     return json({events: out, first: p?.first || null, next: out.length ? [] : nextRecurring()});
   } catch (e) {

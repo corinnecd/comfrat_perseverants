@@ -14,13 +14,14 @@ export const kindInfo = (k: string | null | undefined) => ONLINE_KINDS.find((x) 
 
 /**
  * Rencontres en ligne régulières : créées automatiquement chaque semaine.
- * Ouverture 30 min avant le début, fermeture 1 h après la fin (heure de Paris).
+ * Ouverture 30 min avant le début ; les retardataires peuvent valider jusqu'au lendemain soir minuit (heure de Paris).
  */
 export const RECURRING: {kind: OnlineKind; weekday: number; start: string; end: string; dayLabel: string}[] = [
   {kind: 'enseignement', weekday: 1, start: '21:00', end: '23:00', dayLabel: 'Chaque lundi, 21 h – 23 h'},
   {kind: 'intercession', weekday: 6, start: '22:00', end: '23:30', dayLabel: 'Chaque samedi, 22 h – 23 h 30'},
 ];
-const OPEN_BEFORE_MIN = 30, CLOSE_AFTER_MIN = 60;
+/** Ancienne règle (1 h après la fin) : sert seulement à prolonger une rencontre déjà créée. */
+const OPEN_BEFORE_MIN = 30, OLD_CLOSE_AFTER_MIN = 60;
 const shift = (day: string, n: number) => new Date(Date.parse(day + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 const weekdayOf = (day: string) => new Date(day + 'T12:00:00Z').getUTCDay();
 const addMin = (iso: string, m: number) => new Date(Date.parse(iso) + m * 60000).toISOString();
@@ -29,7 +30,13 @@ const addMin = (iso: string, m: number) => new Date(Date.parse(iso) + m * 60000)
 function windowFor(r: (typeof RECURRING)[number], day: string) {
   const start = parisTime(day, r.start)!, endSame = parisTime(day, r.end)!;
   const end = endSame > start ? endSame : parisTime(shift(day, 1), r.end)!;
-  return {opens: addMin(start, -OPEN_BEFORE_MIN), closes: addMin(end, CLOSE_AFTER_MIN)};
+  return {opens: addMin(start, -OPEN_BEFORE_MIN), ends: end, closes: parisTime(shift(day, 2), '00:00')!, oldCloses: addMin(end, OLD_CLOSE_AFTER_MIN)};
+}
+
+/** Créneau prévu d'une rencontre régulière, ou null pour les autres événements. */
+export function recurringWindow(ev: {kind?: string | null; day: string}) {
+  const r = RECURRING.find((x) => x.kind === ev.kind);
+  return r && weekdayOf(ev.day) === r.weekday ? windowFor(r, ev.day) : null;
 }
 
 /** Crée (si besoin) les rencontres régulières dont le créneau est ouvert maintenant. */
@@ -41,7 +48,9 @@ export async function ensureRecurringOpen(now = new Date()) {
       if (weekdayOf(day) !== r.weekday) continue;
       const w = windowFor(r, day);
       if (now.toISOString() < w.opens || now.toISOString() >= w.closes) continue;
-      const existing = await d.prepare('SELECT id FROM events WHERE kind=? AND day=?').bind(r.kind, day).first<{id: string}>();
+      const existing = await d.prepare('SELECT id,closes_at FROM events WHERE kind=? AND day=?').bind(r.kind, day).first<{id: string; closes_at: string}>();
+      // Créée avec l'ancienne fermeture : prolongée. Une fermeture faite à la main n'est jamais modifiée.
+      if (existing && existing.closes_at === w.oldCloses) await d.prepare('UPDATE events SET closes_at=? WHERE id=? AND closes_at=?').bind(w.closes, existing.id, w.oldCloses).run();
       if (!existing) {
         const label = kindInfo(r.kind)!.label;
         await d.prepare('INSERT INTO events(id,name,day,opens_at,closes_at,token,created,kind) VALUES(?,?,?,?,?,?,?,?)')

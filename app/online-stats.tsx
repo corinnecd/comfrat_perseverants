@@ -1,6 +1,6 @@
 'use client';
 import {useEffect, useMemo, useState} from 'react';
-import {Award, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, Globe, TrendingUp, Users} from 'lucide-react';
+import {Award, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, Globe, Landmark, TrendingUp, Users} from 'lucide-react';
 import {dateLabel, type Person} from './data';
 import {downloadCsv} from './print-window';
 
@@ -63,12 +63,20 @@ export default function OnlineStats({people, today}: {people: Person[]; today: s
   const total = events.reduce((s, e) => s + e.attendees.length, 0);
   const avg = events.length ? Math.round((total / events.length) * 10) / 10 : 0;
   const maxY = Math.max(1, ...events.map((e) => e.attendees.length), audience?.length || 0);
+  // Piliers (statut « Pilier ») présents à chaque rencontre.
+  const allPiliers = people.filter((p) => p.status === 'Pilier').length;
+  const piliersAt = (e: OnlineEvent) => e.attendees.filter((id) => byId.get(id)?.status === 'Pilier').length;
+  const plural = (n: number) => `${n} pilier${n > 1 ? 's' : ''}`;
+  const lastEvent = [...events].reverse().find((e) => e.attendees.length > 0);
+  const avgPiliers = events.length ? Math.round((events.reduce((s, e) => s + piliersAt(e), 0) / events.length) * 10) / 10 : 0;
   const shown = expanded ? rows : rows.slice(0, 5);
 
   function exportCsv() {
     downloadCsv(`assiduite-en-ligne-${tab}-${b.label.replace(/[^a-z0-9]+/gi, '-')}.csv`, [
       ['Personne', 'Statut', 'Présences', 'Rencontres de la période', 'Taux'],
       ...rows.map((r) => [`${r.p!.first} ${r.p!.last}`, r.p!.status, r.count, events.length, events.length ? `${Math.round((r.count / events.length) * 100)} %` : '']),
+      [], ['Rencontre', 'Date', 'Participants', 'Piliers présents', 'Piliers inscrits'],
+      ...events.map((e) => [e.name, dateLabel(e.day), e.attendees.length, piliersAt(e), allPiliers]),
     ]);
   }
 
@@ -97,22 +105,25 @@ export default function OnlineStats({people, today}: {people: Person[]; today: s
             <div><span><Globe size={15}/> Rencontres</span><strong>{events.length}</strong></div>
             <div><span><Users size={15}/> Participants en moyenne</span><strong>{avg}</strong>{audience && <em>sur {audience.length} {info.audience === 'piliers' ? 'piliers et pasteurs' : 'membres du conseil'}</em>}</div>
             <div><span><TrendingUp size={15}/> Personnes différentes</span><strong>{counts.size}</strong></div>
+            <div><span><Landmark size={15}/> Piliers à la dernière rencontre</span><strong>{lastEvent ? piliersAt(lastEvent) : '—'}<small> / {allPiliers}</small></strong>{lastEvent && <em>{dateLabel(lastEvent.day, {day: 'numeric', month: 'long'})}</em>}</div>
+            <div><span><Landmark size={15}/> Piliers en moyenne</span><strong>{avgPiliers}</strong><em>sur {allPiliers} piliers inscrits</em></div>
           </div>
           <figure className="piliers-chart">
             <figcaption>Participants par rencontre
-              <span className="piliers-tip" aria-live="polite">{hover !== null && events[hover] ? <><b>{dateLabel(events[hover].day, {weekday: 'long', day: 'numeric', month: 'long'})}</b> · {events[hover].attendees.length} participant{events[hover].attendees.length > 1 ? 's' : ''}</> : 'Survolez ou touchez une barre pour le détail.'}</span>
+              <span className="piliers-tip" aria-live="polite">{hover !== null && events[hover] ? <><b>{dateLabel(events[hover].day, {weekday: 'long', day: 'numeric', month: 'long'})}</b> · {events[hover].attendees.length} participant{events[hover].attendees.length > 1 ? 's' : ''}, dont {plural(piliersAt(events[hover]))}</> : 'Survolez ou touchez une barre pour le détail.'}</span>
             </figcaption>
             {events.length === 0 ? <p className="welcome-hint">Aucune rencontre enregistrée sur cette période.</p>
               : <div className="piliers-bars" onMouseLeave={() => setHover(null)}>
                   {events.map((e, i) => (
                     <div key={e.id} tabIndex={0} className={'piliers-bar' + (hover === i ? ' active' : '')} onMouseEnter={() => setHover(i)} onClick={() => setHover(i)} onFocus={() => setHover(i)}
-                      aria-label={`${dateLabel(e.day)} : ${e.attendees.length} participants`}>
+                      aria-label={`${dateLabel(e.day)} : ${e.attendees.length} participants, dont ${plural(piliersAt(e))}`}>
                       <span className="piliers-bar-value">{e.attendees.length}</span>
-                      <i style={{height: `${(e.attendees.length / maxY) * 100}%`}}/>
+                      <i style={{height: `${(e.attendees.length / maxY) * 100}%`}}>{piliersAt(e) > 0 && <b style={{height: `${(piliersAt(e) / e.attendees.length) * 100}%`}}/>}</i>
                       <small>{dateLabel(e.day, {day: 'numeric', month: 'short'})}</small>
                     </div>
                   ))}
                 </div>}
+            {events.length > 0 && <p className="online-legend"><span className="all"/> Participants <span className="pil"/> dont piliers</p>}
           </figure>
           {rows.length > 0 && <div className="piliers-table-wrap">
             <table className="piliers-table">

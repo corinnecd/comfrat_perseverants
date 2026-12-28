@@ -2,9 +2,10 @@
 import MyPoints from '../my-points';
 import {useCallback, useEffect, useState} from 'react';
 import {ArrowLeft, Check, Clock, Globe, Lock, UserPlus} from 'lucide-react';
+import {dateLabel, untilLabel} from '../dates';
 import AlreadyRegistered from '../already-registered';
 
-type OnlineEvent = {id: string; name: string; kind: string; audience: 'tous' | 'piliers' | 'conseil'; day: string; closesAt: string; code?: string; alreadyPresent: boolean; allowed: boolean | null};
+type OnlineEvent = {id: string; name: string; kind: string; audience: 'tous' | 'piliers' | 'conseil'; day: string; closesAt: string; over?: boolean; code?: string; alreadyPresent: boolean; allowed: boolean | null};
 type Next = {kind: string; label: string; opens: string; starts: string};
 const hour = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris'});
 const when = (iso: string) => new Date(iso).toLocaleString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris'});
@@ -59,7 +60,7 @@ export default function EnLignePage() {
         {events?.map((ev) => (
           <article key={ev.id} className="online-event">
             <h2><Globe size={19}/> {ev.name}</h2>
-            <p className="online-event-meta">En ce moment · validation ouverte jusqu’à {hour(ev.closesAt)}{ev.audience !== 'tous' && <> · <Lock size={13}/> {ev.audience === 'piliers' ? 'réservée aux piliers' : 'réservée au conseil'}</>}</p>
+            <p className="online-event-meta">{ev.over ? `Rencontre du ${dateLabel(ev.day, {weekday: 'long', day: 'numeric', month: 'long'})} · tu peux encore valider` : 'En ce moment · validation ouverte'} jusqu’à {untilLabel(ev.closesAt)}{ev.audience !== 'tous' && <> · <Lock size={13}/> {ev.audience === 'piliers' ? 'réservée aux piliers' : 'réservée au conseil'}</>}</p>
             {done[ev.id] || ev.alreadyPresent
               ? <p className="children-notice" role="status"><Check size={16}/> {done[ev.id] || 'Votre présence est déjà enregistrée 🙏'}</p>
               : first

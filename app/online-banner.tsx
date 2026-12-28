@@ -1,25 +1,26 @@
 'use client';
 import {useEffect, useState} from 'react';
 import {ArrowRight, Clock, Globe} from 'lucide-react';
-import {parisDay} from './dates';
+import {dateLabel, parisDay, untilLabel} from './dates';
 
+type Open = {name: string; day: string; closesAt: string; over?: boolean};
 type Next = {kind: string; label: string; opens: string; starts: string};
 const hour = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', {timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit'}).replace(':', '\u00a0h\u00a0').replace('\u00a0h\u00a000', '\u00a0h');
 
 /**
  * Sur la page d'accueil : « Ce soir en ligne » toute la journée d'une rencontre régulière,
- * puis « En ce moment en ligne » dès que la validation est ouverte. Se met à jour sans recharger la page.
+ * « En ce moment en ligne » dès que la validation est ouverte, puis un rappel discret pour les retardataires le lendemain. Se met à jour sans recharger la page.
  */
 export default function OnlineBanner() {
-  const [names, setNames] = useState<string[]>([]);
+  const [open, setOpen] = useState<Open[]>([]);
   const [tonight, setTonight] = useState<Next | null>(null);
   useEffect(() => {
     let live = true;
     const load = () => {
       if (document.visibilityState === 'hidden') return;
-      fetch('/api/en-ligne', {cache: 'no-store'}).then((r) => (r.ok ? r.json() : null)).then((b: {events?: {name: string}[]; next?: Next[]} | null) => {
+      fetch('/api/en-ligne', {cache: 'no-store'}).then((r) => (r.ok ? r.json() : null)).then((b: {events?: Open[]; next?: Next[]} | null) => {
         if (!live || !b) return;
-        setNames((b.events || []).map((e) => e.name));
+        setOpen(b.events || []);
         setTonight((b.next || []).find((n) => parisDay(new Date(n.starts)) === parisDay()) || null);
       }).catch(() => {});
     };
@@ -28,10 +29,18 @@ export default function OnlineBanner() {
     document.addEventListener('visibilitychange', load);
     return () => { live = false; clearInterval(timer); document.removeEventListener('visibilitychange', load); };
   }, []);
-  if (names.length) return (
+  const now = open.filter((e) => !e.over), late = open.filter((e) => e.over)[0];
+  if (!now.length && late) return (
+    <a className="online-banner online-banner-late" href="/en-ligne">
+      <Clock size={20} aria-hidden="true"/>
+      <span><small>En ligne {dateLabel(late.day, {weekday: 'long'})} soir</small><strong>{late.name}</strong><span className="online-banner-when">Tu y étais et tu n’as pas validé ? C’est possible jusqu’à {untilLabel(late.closesAt)}.</span></span>
+      <span className="online-banner-cta"><Globe size={16}/> Je valide ma présence de {dateLabel(late.day, {weekday: 'long'})} <ArrowRight size={16}/></span>
+    </a>
+  );
+  if (now.length) return (
     <a className="online-banner" href="/en-ligne">
       <span className="online-dot" aria-hidden="true"/>
-      <span><small>En ce moment en ligne</small><strong>{names.join(' · ')}</strong></span>
+      <span><small>En ce moment en ligne</small><strong>{now.map((e) => e.name).join(' · ')}</strong></span>
       <span className="online-banner-cta"><Globe size={16}/> Je valide ma présence <ArrowRight size={16}/></span>
     </a>
   );

@@ -1,4 +1,5 @@
 'use client';
+import {untilLabel} from './dates';
 import {hasInviter} from './data';
 import {invitedText} from './invited-by-field';
 import {byFirstName} from './name-order';
@@ -9,7 +10,7 @@ import {dateLabel} from './dates';
 import type {Person} from './data';
 import PresenceExport from './presence-export';
 
-type EventItem = {id: string; name: string; day: string; opens_at: string; closes_at: string; token: string; present: number; status: 'upcoming' | 'open' | 'closed'; kind?: string | null};
+type EventItem = {id: string; name: string; day: string; opens_at: string; closes_at: string; token: string; present: number; piliers: number; status: 'upcoming' | 'open' | 'closed'; kind?: string | null};
 /** Type de rencontre : ponctuelle (QR) ou en ligne (validation par le lien /en-ligne). */
 const EVENT_KINDS: [string, string][] = [['', 'Événement ponctuel (QR sur place)'], ['reunion_piliers', 'Réunion des piliers (en ligne)'], ['reunion_conseil', 'Réunion du conseil (en ligne)'], ['enseignement', 'Enseignement (en ligne)'], ['intercession', 'Prière et intercession (en ligne)']];
 const kindLabel = (k?: string | null) => EVENT_KINDS.find(([v]) => v === (k || ''))?.[1] || '';
@@ -21,7 +22,7 @@ const parisDayOf = (iso: string) => new Date(iso).toLocaleDateString('en-CA', {t
 /** Jour de fermeture affiché juste si différent de l'ouverture (veillée qui traverse minuit). */
 const closeHourLabel = (opens: string, closes: string) => parisDayOf(opens) === parisDayOf(closes)
   ? hourLabel(closes)
-  : hourLabel(closes) + ' (lendemain)';
+  : untilLabel(closes);
 const STATUS_LABEL = {upcoming: 'À venir', open: 'Scan ouvert', closed: 'Terminé'} as const;
 const normalize = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
@@ -164,6 +165,7 @@ export default function EventsView({people}: {people: Person[]}) {
                 </div>
                 <span className={'event-badge ' + ev.status}>{STATUS_LABEL[ev.status]}</span>
                 <span className="count-pill">{ev.present} présent{ev.present > 1 ? 's' : ''}</span>
+                {ev.present > 0 && <span className="count-pill pilier-pill">dont {ev.piliers} pilier{ev.piliers > 1 ? 's' : ''}</span>}
               </div>
               <div className="event-item-actions">
                 <a className="secondary" href={'/evenement/qr?e=' + encodeURIComponent(ev.token)} target="_blank" rel="noopener"><Maximize2 size={15}/> Afficher le QR</a>
@@ -191,6 +193,7 @@ export default function EventsView({people}: {people: Person[]}) {
                       ))}
                     </ul>
                   )}
+                  {attendees.some((a) => a.status === 'Pilier') && <p className="piliers-present"><strong>Piliers présents ({attendees.filter((a) => a.status === 'Pilier').length}) :</strong> {attendees.filter((a) => a.status === 'Pilier').sort(byFirstName).map((a) => `${a.first} ${a.last}`).join(', ')}</p>}
                   {attendees.length === 0 ? <p className="accueil-hint">Personne pour l’instant.</p> : (
                     <ul className="event-attendees">
                       {attendees.map((a) => (
