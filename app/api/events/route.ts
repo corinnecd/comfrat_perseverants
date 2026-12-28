@@ -1,5 +1,6 @@
 import {db} from '../../../db/raw';
 import {accessRole, ensureSimpleAccess} from '../../feedback-access';
+import {openTodayInstead} from '../../online';
 import {eventStatus, markEventPresence, parisTime, type EventRow} from '../../events-store';
 
 export const dynamic = 'force-dynamic';
@@ -72,6 +73,7 @@ export async function POST(req: Request) {
     if (!ev) return json({error: 'Événement introuvable.'}, 404);
 
     if (b.action === 'open') {
+      if (await openTodayInstead(ev)) return json({ok: true, today: true});
       // Ouvre tout de suite ; si la fermeture prévue est déjà passée, la repousse à la fin de la journée.
       const endOfDay = parisTime(ev.day, '23:59');
       const end = Date.parse(ev.closes_at) > Date.now() ? ev.closes_at

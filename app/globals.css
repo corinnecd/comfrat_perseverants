@@ -413,3 +413,4 @@ body{background:var(--brand-cream)}.topbar{background:#fffcf7;border-bottom-colo
 @media(max-width:767px){.today-todo{margin-top:0}}
 .invited-line{display:block;margin-top:2px;font-size:13px;font-weight:500;color:#8a96a1}.invited-line:not(.follow-missing){color:#33526f!important}.invited-by-field .invited-alone{display:flex!important;flex-direction:row!important;align-items:center;gap:10px;min-height:44px;margin-top:6px;font-weight:500;cursor:pointer}.invited-by-field .invited-alone input{width:22px;height:22px;min-height:0;margin:0;flex-shrink:0}
 .inviter-ask input{width:100%;padding:10px 14px;border:1px solid #c9b48a;border-radius:10px;background:#fff;color:#04192f;min-height:48px;font-size:16px}.inviter-ask .primary{width:100%;justify-content:center;min-height:48px}.inviter-ask .vehicle-option{width:100%}
+.online-banner-when{display:block;margin-top:3px;font-size:14px;color:#33526f}

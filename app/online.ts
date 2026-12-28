@@ -73,7 +73,27 @@ export async function openOnlineEvents(now = new Date()) {
   await ensureRecurringOpen(now);
   const iso = now.toISOString();
   const rows = await db().prepare("SELECT * FROM events WHERE kind IS NOT NULL AND kind<>'' AND opens_at<=? AND closes_at>? ORDER BY opens_at").bind(iso, iso).all<EventRow & {kind: string}>();
-  return rows.results;
+  return latestOccurrences(rows.results);
+}
+
+/** Une seule rencontre régulière affichée par type : la plus récente (une ancienne rouverte par erreur ne capte pas les présences du jour). */
+export function latestOccurrences<T extends {kind: string; day: string}>(rows: T[]) {
+  const regular = (k: string) => RECURRING.some((r) => r.kind === k);
+  return rows.filter((e, i) => !regular(e.kind) || !rows.some((o, j) => o.kind === e.kind && (o.day > e.day || (o.day === e.day && j < i))));
+}
+
+/** « Rouvrir » une ancienne rencontre régulière le jour même de la suivante : c'est celle d'aujourd'hui qu'il faut ouvrir. */
+export async function openTodayInstead(ev: EventRow & {kind?: string | null}, now = new Date()) {
+  const today = parisDay(now), r = RECURRING.find((x) => x.kind === ev.kind);
+  if (!r || ev.day >= today || weekdayOf(today) !== r.weekday) return false;
+  const w = windowFor(r, today), iso = now.toISOString();
+  if (iso >= w.closes) return false;
+  const d = db();
+  const existing = await d.prepare('SELECT id,opens_at,closes_at FROM events WHERE kind=? AND day=?').bind(r.kind, today).first<{id: string; opens_at: string; closes_at: string}>();
+  if (existing) await d.prepare('UPDATE events SET opens_at=?,closes_at=? WHERE id=?').bind(existing.opens_at < iso ? existing.opens_at : iso, existing.closes_at > iso ? existing.closes_at : w.closes, existing.id).run();
+  else await d.prepare('INSERT INTO events(id,name,day,opens_at,closes_at,token,created,kind) VALUES(?,?,?,?,?,?,?,?)')
+    .bind(crypto.randomUUID(), kindInfo(r.kind)!.label, today, iso, w.closes, crypto.randomUUID() + crypto.randomUUID(), iso, r.kind).run();
+  return true;
 }
 
 /** La personne peut-elle valider sa présence à ce type de rencontre ? */

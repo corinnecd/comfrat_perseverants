@@ -1,7 +1,7 @@
 import {db} from '../../../db/raw';
 import {parseCookie, personCookie} from '../../checkin-session';
 import {markEventPresence} from '../../events-store';
-import {canAttend, kindInfo, nextRecurring, openOnlineEvents} from '../../online';
+import {canAttend, kindInfo, nextRecurring, openOnlineEvents, RECURRING} from '../../online';
 
 export const dynamic = 'force-dynamic';
 const json = (data: unknown, status = 200, headers: Record<string, string> = {}) => Response.json(data, {status, headers: {'Cache-Control': 'no-store', ...headers}});
@@ -34,7 +34,13 @@ export async function POST(req: Request) {
     if (req.headers.get('origin') !== new URL(req.url).origin) return new Response(null, {status: 403});
     const b = (await req.json()) as {event?: unknown; token?: unknown};
     if (typeof b.event !== 'string' || b.event.length > 100) return json({error: 'Rencontre introuvable.'}, 400);
-    const ev = (await openOnlineEvents()).find((e) => e.id === b.event);
+    const open = await openOnlineEvents();
+    let ev = open.find((e) => e.id === b.event);
+    if (!ev) {
+      // Page restée affichée avec une ancienne rencontre : la présence va sur celle d'aujourd'hui.
+      const old = await db().prepare('SELECT kind FROM events WHERE id=?').bind(b.event).first<{kind: string | null}>();
+      ev = open.find((e) => RECURRING.some((r) => r.kind === e.kind) && e.kind === old?.kind);
+    }
     if (!ev) return json({error: 'Cette rencontre n’est pas ouverte en ce moment.'}, 410);
     const given = typeof b.token === 'string' && b.token && b.token.length <= 200 ? b.token : null;
     const existing = parseCookie(req, 'comfrat_person');

@@ -26,6 +26,9 @@ export default function EnLignePage() {
     } catch (e) { setError((e as Error).message); setEvents([]); }
   }, []);
   useEffect(() => { const t = setTimeout(() => void load(), 0); return () => clearTimeout(t); }, [load]);
+  // Rien d'ouvert : la page vérifie chaque minute, le bouton apparaît tout seul à l'heure.
+  const waiting = events !== null && events.length === 0;
+  useEffect(() => { if (!waiting) return; const t = setInterval(() => void load(), 60000); return () => clearInterval(t); }, [waiting, load]);
 
   async function validate(ev: OnlineEvent, token?: string) {
     setBusy(ev.id); setError(''); if (token) setLastToken(token);
