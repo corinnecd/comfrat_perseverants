@@ -1,6 +1,7 @@
 import {activate, activatedPiliers, changeCode, closeSession, currentPilier, inviteOwner, login, renewSession, requestInvite} from '../../suivi-access';
 import {hasTeamAccess} from '../../feedback-access';
-import {invitable, inviteSunday} from '../../suivi';
+import {loadAbsents} from '../../absences';
+import {invitable, inviteSunday, type SuiviFile} from '../../suivi';
 import {SuiviError, fileAction, loadFiles} from '../../suivi-store';
 
 export const dynamic = 'force-dynamic';
@@ -10,6 +11,8 @@ const failure = (e: unknown) => {
   console.error(e);
   return json({error: 'Service indisponible. Réessaie dans un instant.'}, 503);
 };
+
+const absentsOf = (pilier: string, files: SuiviFile[]) => loadAbsents(new Set(files.filter((f) => f.journey.closed).map((f) => f.id)), pilier);
 
 /** Espace pilier : uniquement les NA et NC qui lui sont attribués. */
 export async function GET(req: Request) {
@@ -25,7 +28,7 @@ export async function GET(req: Request) {
     if (!pilier) return json({pilier: null, names: await activatedPiliers()});
     // `team` : ce navigateur a aussi l'accès responsable, on lui propose donc le tableau de bord.
     const [data, renewed, team] = await Promise.all([loadFiles({pilier}), renewSession(req), hasTeamAccess(req)]);
-    return json({pilier, team: !!team, ...data}, 200, {'Set-Cookie': renewed});
+    return json({pilier, team: !!team, ...data, absents: await absentsOf(pilier, data.files)}, 200, {'Set-Cookie': renewed});
   } catch (e) { return failure(e); }
 }
 
@@ -45,6 +48,7 @@ export async function POST(req: Request) {
     if (!pilier) return json({error: 'Ta session est terminée. Entre à nouveau ton code.', signedOut: true}, 401);
     if (b.action === 'code') { await changeCode(req, pilier, b); return json({ok: true}); }
     await fileAction(b, pilier, pilier);
-    return json({ok: true, pilier, ...(await loadFiles({pilier}))});
+    const data = await loadFiles({pilier});
+    return json({ok: true, pilier, ...data, absents: await absentsOf(pilier, data.files)});
   } catch (e) { return failure(e); }
 }

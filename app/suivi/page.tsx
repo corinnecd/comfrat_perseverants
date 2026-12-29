@@ -1,4 +1,5 @@
 'use client';
+import {absentText, seenText, type Absent} from '../absent-text';
 import {useCallback, useEffect, useState} from 'react';
 import {ArrowLeft, ArrowRight, Check, KeyRound, LayoutDashboard, LockKeyhole, MessageSquare} from 'lucide-react';
 import {dateLabel} from '../dates';
@@ -6,7 +7,7 @@ import SuiviFiche, {SavedNotice, stepLabel} from '../suivi-fiche';
 import {PASTEURS, PILIERS} from '../referents';
 import {INVITE_ANSWERS, invitable, inviteText, pendingSteps, waLink, waNumber, type SuiviFile} from '../suivi';
 
-type Data = {pilier: string; team?: boolean; files: SuiviFile[]; meetingDay: string; today: string; cancelled: string[]; sunday: {day: string; open: boolean; comfrat: boolean}};
+type Data = {pilier: string; team?: boolean; files: SuiviFile[]; meetingDay: string; today: string; cancelled: string[]; absents: Absent[]; sunday: {day: string; open: boolean; comfrat: boolean}};
 type State = {kind: 'loading'} | {kind: 'login'; names: string[]} | {kind: 'invite'; token: string; name: string; email: string; phone: string} | {kind: 'open'; data: Data};
 const long = (d: string) => dateLabel(d, {weekday: 'long', day: 'numeric', month: 'long'});
 
@@ -134,6 +135,8 @@ export default function SuiviPage() {
           <div className="suivi-invite-answers">{INVITE_ANSWERS.map((a) => <button key={a.key} type="button" className={a.key} aria-pressed={f.invite === a.key} onClick={() => void act({action: 'invitation', person: f.id, day: data.sunday.day, value: a.key})}>{a.label}</button>)}</div>
           {waNumber(f.phone) ? <a href={waLink(f.phone, inviteText(f.first, data.pilier, data.sunday.day, data.sunday.comfrat))} target="_blank" rel="noopener noreferrer"><MessageSquare size={15}/> L’inviter par WhatsApp</a> : <small>Ajoute son numéro dans sa fiche, onglet Accueil, pour l’inviter par WhatsApp.</small>}
         </fieldset>)}</section>}
+      {data.absents?.length > 0 && <section className="suivi-absents"><h2>{data.absents.length > 1 ? `${data.absents.length} personnes absentes` : '1 personne absente'} à 2 Com’Frat ou plus</h2><p className="suivi-hint">Prends de leurs nouvelles : le message WhatsApp est déjà écrit.</p>
+        {data.absents.map((a) => <div key={a.id} className="suivi-invite-row"><div><strong>{a.first} {a.last}</strong><small>{a.missing} Com’Frat manquées de suite, {seenText(a)}</small></div>{waNumber(a.phone) ? <a href={waLink(a.phone, absentText(a.first, data.pilier))} target="_blank" rel="noopener noreferrer"><MessageSquare size={15}/> Prendre des nouvelles par WhatsApp</a> : <small>Numéro non renseigné sur sa fiche.</small>}</div>)}</section>}
       {todo.length > 0 && <section><h2>Suivis à compléter</h2>{todo.map(({file: f, step}) => <div key={f.id + step.key} className={'suivi-card ' + step.state}><div><span><strong>{f.first} {f.last}</strong><small>{f.status}, arrivé·e le {dateLabel(f.arrival, {day: 'numeric', month: 'long'})}</small></span><b>{stepLabel(step)}</b></div><button type="button" className="primary" onClick={() => open(f.id)}>Remplir le suivi {step.key}</button></div>)}</section>}
       {data.cancelled.includes(data.meetingDay) && active.length > 0 && <p className="suivi-note">Pas de Com’Frat le {long(data.meetingDay)} : aucune présence à renseigner.</p>}
       {active.length > 0 && !data.cancelled.includes(data.meetingDay) && <section><h2>Présence à la Com’Frat</h2><p className="suivi-hint">{past ? `${long(data.meetingDay).replace(/^./, (c) => c.toUpperCase())}. ${missing ? `${missing} personne${missing > 1 ? 's' : ''} à renseigner.` : 'Tout est renseigné, merci !'}` : `Tu pourras la renseigner ${long(data.meetingDay)}.`}</p>
@@ -143,7 +146,7 @@ export default function SuiviPage() {
           return <div key={f.id} className="suivi-presence"><div><strong>{f.first} {f.last}</strong><small>{locked ? 'Enregistrée à l’accueil' : f.presence ? 'Renseigné' : 'Non renseigné'}</small></div><div><button type="button" disabled={busy || locked} aria-pressed={f.presence === 'present'} onClick={() => set('present')}>Présent·e</button><button type="button" disabled={busy || locked} aria-pressed={f.presence === 'absent'} onClick={() => set('absent')}>Absent·e</button></div></div>;
         })}</div>}</section>}
       {rest.length > 0 && <section><h2>À jour</h2><div className="suivi-list">{rest.map((f) => <button key={f.id} type="button" className="suivi-row" onClick={() => open(f.id)}><strong>{f.first} {f.last}</strong><small>{f.journey.closed || (f.journey.next ? `${f.journey.next.key} le ${dateLabel(f.journey.next.due, {day: 'numeric', month: 'long'})}` : '')}</small></button>)}</div></section>}
-      {!data.files.length && <p className="suivi-note">Aucune personne ne t’est encore confiée. Tu recevras un e-mail dès qu’un responsable t’en attribuera une.</p>}
+      {!data.files.length && !data.absents?.length && <p className="suivi-note">Aucune personne ne t’est encore confiée. Tu recevras un e-mail dès qu’un responsable t’en attribuera une.</p>}
       <section className="suivi-foot"><Exit team={data.team}/><ChangeCode/></section>
     </main>
   );

@@ -132,3 +132,4 @@
 .suivi-filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}.suivi-filters label:nth-child(2){order:1}}
 @media(max-width:767px){.people-list tbody.closed tr:not([class]){display:none}.people-list tbody:not(.closed) .panel-toggle svg{transform:rotate(180deg)}.people-list .suivi-group-pilier th{margin-top:8px;padding:4px 13px!important}.people-list .suivi-group-day th{height:auto!important}.people-list tr:not([class]) th{height:auto!important;padding:0!important}.suivi-filters label:nth-child(2){grid-column:1/-1}}
 @media(max-width:767px){.people-list .suivi-group-pilier th{height:auto!important;padding:3px 13px!important}}
+.suivi-absents{background:#fdf0ee;border:1px solid #e2a79f;border-radius:14px;padding:18px 16px}.suivi-absents .suivi-invite-row{border-color:#efc9c3}.suivi-absents .suivi-invite-row strong,.suivi-absents .suivi-invite-row small{display:block}

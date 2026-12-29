@@ -1,3 +1,6 @@
+import {loadAbsents} from './absences';
+import {seenText, type Absent} from './absent-text';
+import {lastCompletedSunday} from './meeting-calendar';
 import {db} from '../db/raw';
 import {appEnv} from './env';
 import {dateLabel, parisDay} from './dates';
@@ -75,6 +78,30 @@ export function planReminders(files: SuiviFile[], sent: Mark[], contacts: Map<st
   return mails;
 }
 
+/** Les alertes d'absence commencent avec la première Com'Frat du calendrier 2027. */
+export const ABSENCES_FROM = '2027-01-17';
+
+/** Dès 2 Com'Frat manquées de suite : un e-mail au pilier, une seule fois tant que la personne n'est pas revenue. Sans pilier joignable, la responsable est prévenue. */
+export function planAbsences(absents: Absent[], sent: Mark[], contacts: Map<string, string>, alertTo: string, today: string) {
+  const fresh = (kind: string) => (a: Absent) => { const l = sent.filter((m) => m.person === a.id && m.step === 'ABS' && m.kind === kind).map((m) => m.day).sort().at(-1); return !l || (!!a.seen && l < a.seen); };
+  const name = (a: Absent) => `${a.first} ${a.last.trim().slice(0, 1).toUpperCase()}.`;
+  const reachable = (a: Absent) => !!a.pilier && contacts.has(a.pilier), mails: {mail: Mail; marks: Mark[]}[] = [];
+  const mine = absents.filter(reachable).filter(fresh('absence'));
+  for (const pilier of [...new Set(mine.map((a) => a.pilier!))].sort()) {
+    const list = mine.filter((a) => a.pilier === pilier), one = list.length === 1;
+    mails.push({
+      mail: compose(contacts.get(pilier)!, one ? `${pilier}, ${list[0].first} a manqué 2 Com’Frat de suite` : `${pilier}, ${list.length} personnes que tu suis ont manqué 2 Com’Frat de suite`, `Bonjour ${pilier}, merci de prendre des nouvelles de ${one ? 'cette personne' : 'ces personnes'}.`, [{title: 'Absences aux 2 dernières Com’Frat ou plus', rows: list.map((a): [string, string] => [name(a), seenText(a)])}], 'Prendre des nouvelles', SITE + '/suivi', 'Dans ton espace, un message WhatsApp est déjà prêt pour chaque personne.'),
+      marks: list.map((a) => ({person: a.id, step: 'ABS', kind: 'absence', day: today})),
+    });
+  }
+  const others = absents.filter((a) => !reachable(a)).filter(fresh('absence_resp'));
+  if (others.length && alertTo) mails.push({
+    mail: compose(alertTo, `Absences : ${plural(others.length, 'personne', 'personnes')} sans pilier joignable`, 'Bonjour, ces personnes ont manqué au moins 2 Com’Frat de suite. Leur pilier n’est pas renseigné, ou il n’a pas encore créé son accès : il n’a donc pas reçu l’alerte.', [{title: 'À transmettre', rows: others.map((a): [string, string] => [name(a), a.pilier ? `${a.pilier} (sans accès)` : 'pilier non renseigné'])}], 'Ouvrir le tableau de bord', SITE + '/gestion', 'La liste complète est dans « Absents à 2 Com’Frat ou plus ».'),
+    marks: others.map((a) => ({person: a.id, step: 'ABS', kind: 'absence_resp', day: today})),
+  });
+  return mails;
+}
+
 export async function sendReminders() {
   if (!remindersConfigured()) return {configured: false, sent: 0, failed: 0};
   const d = db(), now = new Date();
@@ -88,6 +115,7 @@ export async function sendReminders() {
     d.prepare("SELECT name,email FROM suivi_piliers WHERE code_hash IS NOT NULL AND email<>''").all<{name: string; email: string}>(),
   ]);
   const plan = planReminders(files, marks.results, new Map(piliers.results.map((p) => [p.name, p.email])), appEnv().SUIVI_ALERT_EMAIL?.trim() || '', today, sunday.open ? sunday.day : null, sunday.comfrat);
+  if (lastCompletedSunday(now) >= ABSENCES_FROM) plan.push(...planAbsences(await loadAbsents(new Set(files.filter((f) => f.journey.closed).map((f) => f.id))), marks.results, new Map(piliers.results.map((p) => [p.name, p.email])), appEnv().SUIVI_ALERT_EMAIL?.trim() || '', today));
   if (!plan.length) return {configured: true, sent: 0, failed: 0};
   const send = await smtp();
   let sent = 0, failed = 0;
