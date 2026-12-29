@@ -1,5 +1,6 @@
 import type {Attendance,Person} from './data';
-import {parisDay} from './dates';
+import {isComfratDay,parisDay} from './dates';
+/** Dimanches de Com'Frat du mois. */
 export function sundaysInMonth(month:string) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return [];
   const [year,number]=month.split('-').map(Number);
@@ -7,7 +8,7 @@ export function sundaysInMonth(month:string) {
   cursor.setUTCDate(1+(7-cursor.getUTCDay())%7);
   const days:string[]=[];
   while(cursor.getUTCMonth()===number-1) {days.push(cursor.toISOString().slice(0,10));cursor.setUTCDate(cursor.getUTCDate()+7);}
-  return days;
+  return days.filter(isComfratDay);
 }
 export function monthlyPresence(people:Person[],attendance:Attendance[],month:string) {
   const sundays=sundaysInMonth(month),validDays=new Set(sundays);

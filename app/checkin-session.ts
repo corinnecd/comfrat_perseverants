@@ -1,7 +1,7 @@
 import { appEnv } from './env';
 import { db } from '../db/raw';
 import {getCheckinWindow as calendarWindow, utcAtParis, meetingDayAt} from './meeting-calendar';
-import {parisDay, sunday} from './dates';
+import {nextComfrat, parisDay} from './dates';
 
 /**
  * Ouverture du QR pour les ESSAIS uniquement : active si COMFRAT_TEST_CHECKIN_OPEN=1
@@ -19,8 +19,7 @@ export function getCheckinWindow(now = new Date()) {
   const window = calendarWindow(now);
   if (window.active || !testOpeningEnabled()) return window;
   const today = parisDay(now);
-  const isSunday = new Date(`${today}T12:00:00Z`).getUTCDay() === 0;
-  const meetingDay = isSunday ? today : sunday(1, today);
+  const meetingDay = nextComfrat(today);
   const next = new Date(`${meetingDay}T12:00:00Z`);
   next.setUTCDate(next.getUTCDate() + 1);
   const monday = next.toISOString().slice(0, 10);
@@ -66,8 +65,7 @@ export async function openCheckinNow(now = new Date()) {
   await ensureSessionTable();
   const d = db();
   const today = parisDay(now);
-  const isSunday = new Date(`${today}T12:00:00Z`).getUTCDay() === 0;
-  const meetingDay = isSunday ? today : sunday(1, today);
+  const meetingDay = nextComfrat(today);
   const next = new Date(`${meetingDay}T12:00:00Z`);
   next.setUTCDate(next.getUTCDate() + 1);
   const monday = next.toISOString().slice(0, 10);

@@ -1,7 +1,7 @@
-import {parisDay,sunday} from './dates';
+import {isComfratDay,nextComfrat,parisDay,sunday} from './dates';
 type WindowState = { active: boolean; meetingDay: string; startsAt: string; expiresAt: string; nextStartAt: string };
 const zone = 'Europe/Paris';
-/** Ouverture du QR : le samedi à OPEN_HOUR (heure de Paris), fermeture le lundi à CLOSE_HOUR. */
+/** Ouverture du QR, seulement pour les dimanches de Com'Frat (voir COMFRAT_DATES) : le samedi à OPEN_HOUR (heure de Paris), fermeture le lundi à CLOSE_HOUR. */
 export const OPEN_HOUR = 18;
 export const CLOSE_HOUR = 22;
 const partsAt = (date: Date) => Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(date).map(p => [p.type, p.value]));
@@ -19,12 +19,12 @@ export function getCheckinWindow(now = new Date()): WindowState {
   if (weekday === 'Sat' && hm >= OPEN_HOUR*3600) meetingDay = shiftDay(day,1);
   else if (weekday === 'Sun') meetingDay = day;
   else if (weekday === 'Mon' && hm < CLOSE_HOUR*3600) meetingDay = shiftDay(day,-1);
-  const nextSaturdayDays: Record<string,number> = { Sat: 0, Sun: 6, Mon: 5, Tue: 4, Wed: 3, Thu: 2, Fri: 1 };
-  const nextSaturday = shiftDay(day,nextSaturdayDays[weekday] + (weekday === 'Sat' && hm >= OPEN_HOUR*3600 ? 7 : 0));
-  const nextStartAt = utcAtParis(nextSaturday,OPEN_HOUR);
+  if (meetingDay && !isComfratDay(meetingDay)) meetingDay = null;
+  let upcoming = nextComfrat(day);
+  while (Date.parse(utcAtParis(shiftDay(upcoming,-1),OPEN_HOUR)) <= now.getTime()) upcoming = sunday(1,upcoming);
+  const nextStartAt = utcAtParis(shiftDay(upcoming,-1),OPEN_HOUR);
   if (!meetingDay) return { active:false, meetingDay:'', startsAt:'', expiresAt:'', nextStartAt };
-  const sunday = weekday === 'Mon' ? shiftDay(day,-1) : meetingDay;
-  return { active: now.getTime() >= Date.parse(utcAtParis(shiftDay(sunday,-1),OPEN_HOUR)) && now.getTime() < Date.parse(utcAtParis(shiftDay(sunday,1),CLOSE_HOUR)), meetingDay:sunday, startsAt:utcAtParis(shiftDay(sunday,-1),OPEN_HOUR), expiresAt:utcAtParis(shiftDay(sunday,1),CLOSE_HOUR), nextStartAt };
+  return { active: now.getTime() >= Date.parse(utcAtParis(shiftDay(meetingDay,-1),OPEN_HOUR)) && now.getTime() < Date.parse(utcAtParis(shiftDay(meetingDay,1),CLOSE_HOUR)), meetingDay, startsAt:utcAtParis(shiftDay(meetingDay,-1),OPEN_HOUR), expiresAt:utcAtParis(shiftDay(meetingDay,1),CLOSE_HOUR), nextStartAt };
 }
 
 export function lastCompletedSunday(now=new Date()){const latest=sunday(0,parisDay(now));return now.getTime()>=Date.parse(utcAtParis(shiftDay(latest,1),CLOSE_HOUR))?latest:sunday(-1,latest);}

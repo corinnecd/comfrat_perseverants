@@ -62,8 +62,8 @@ const file={journey:journey('2027-01-03','2027-01-03',[row('J7',early)],'2027-04
 assert.deepEqual(carriedAnswers(file,'J90'),{fi:'Oui',star:'Non',bapteme:'Oui',bapteme_date:'2020-05-31'});
 assert.deepEqual(carriedAnswers(file,'J7'),{bapteme:'Oui',bapteme_date:'2020-05-31'});
 // Invitations : question ouverte du vendredi au dimanche, y compris au passage d'une année.
-assert.deepEqual(['2026-12-31','2027-01-01','2027-01-02','2027-01-03','2027-01-04'].map(d=>inviteSunday(d)),[{day:'2026-12-27',open:false},{day:'2027-01-03',open:true},{day:'2027-01-03',open:true},{day:'2027-01-03',open:true},{day:'2027-01-03',open:false}]);
-assert.deepEqual(['2027-01-01','2027-01-03','2027-01-04'].map(d=>nextSunday(d)),['2027-01-03','2027-01-03','2027-01-10']);
+assert.deepEqual(['2027-01-03','2027-01-14','2027-01-15','2027-01-16','2027-01-17','2027-01-18'].map(d=>inviteSunday(d)),[{day:'2026-12-20',open:false},{day:'2026-12-20',open:false},{day:'2027-01-17',open:true},{day:'2027-01-17',open:true},{day:'2027-01-17',open:true},{day:'2027-01-17',open:false}]);
+assert.deepEqual(['2027-01-01','2027-01-17','2027-01-18'].map(d=>nextSunday(d)),['2027-01-17','2027-01-17','2027-01-31']);
 assert(isInviteAnswer('viendra')&&!isInviteAnswer('peut-être'));
 assert.deepEqual(invitable([{validated:true,journey:{closed:null}},{validated:true,journey:{closed:'fini'}},{validated:null,journey:{closed:null}}]).length,1);
 assert.match(inviteText('Awa','Vida','2027-01-03'),/^Bonjour Awa, c’est Vida.*dimanche 3 janvier/);

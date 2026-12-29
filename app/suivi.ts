@@ -1,4 +1,4 @@
-import {dateLabel, parisDay} from './dates';
+import {dateLabel, parisDay, isComfratDay, nextComfrat, sunday} from './dates';
 
 /**
  * Suivi des NA et NC sur 90 jours (J7, J30, J60, J90) : questions, échéances et règles.
@@ -241,13 +241,14 @@ export const INVITE_ANSWERS = [
 ] as const;
 export type InviteAnswer = (typeof INVITE_ANSWERS)[number]['key'];
 export const isInviteAnswer = (v: unknown): v is InviteAnswer => INVITE_ANSWERS.some((a) => a.key === v);
-/** Dimanche concerné : celui qui vient du vendredi au dimanche (question ouverte), sinon le dernier passé. */
+/** Com'Frat concernée (voir COMFRAT_DATES) : celle qui vient du vendredi au dimanche (question ouverte), sinon la dernière passée. */
 export function inviteSunday(today = parisDay()) {
   const w = new Date(today + 'T12:00:00Z').getUTCDay();
-  return w >= 5 ? {day: addDays(today, 7 - w), open: true} : {day: addDays(today, -w), open: w === 0};
+  const coming = w >= 5 ? addDays(today, 7 - w) : today;
+  return isComfratDay(coming) ? {day: coming, open: true} : {day: sunday(0, today), open: false};
 }
-/** Prochain dimanche (aujourd'hui compris) : celui qu'un responsable peut annoncer « sans Com'Frat », dès le lundi. */
-export const nextSunday = (today = parisDay()) => addDays(today, (7 - new Date(today + 'T12:00:00Z').getUTCDay()) % 7);
+/** Prochaine Com'Frat (aujourd'hui compris) : celui qu'un responsable peut annoncer « sans Com'Frat », dès le lundi. */
+export const nextSunday = (today = parisDay()) => nextComfrat(today);
 /** Personnes encore suivies, que leur pilier peut inviter. */
 export const invitable = (files: SuiviFile[]) => files.filter((f) => f.validated && !f.journey.closed);
 export const inviteText = (first: string, pilier: string, day: string) => `Bonjour ${first}, c’est ${pilier}, de la famille Les Persévérants. J’aimerais t’inviter à notre Com’Frat du ${dateLabel(day, {weekday: 'long', day: 'numeric', month: 'long'})}, après le culte. Seras-tu des nôtres ?`;

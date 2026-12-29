@@ -38,7 +38,7 @@ function useSundayQr() {
   return {session, image, refresh};
 }
 
-const nextOpening = (s: Session | null) => s?.nextStartAt ? `Ouvre le ${dateLabel(s.nextStartAt.slice(0, 10), {weekday: 'long', day: 'numeric', month: 'long'})} à 18 h` : 'Ouvre le samedi à 18 h';
+const nextOpening = (s: Session | null) => s?.nextStartAt ? `Ouvre le ${dateLabel(s.nextStartAt.slice(0, 10), {weekday: 'long', day: 'numeric', month: 'long'})} à 18 h` : 'Ouvre la veille de chaque Com’Frat, à 18 h';
 
 /** Bouton réservé aux responsables : pré-ouvre le QR du dimanche à venir, jusqu'au lundi soir 22 h. */
 function OpenNowButton({onOpened}: {onOpened: () => void | Promise<void>}) {
