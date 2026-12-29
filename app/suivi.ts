@@ -1,4 +1,4 @@
-import {dateLabel, parisDay, isComfratDay, nextComfrat, sunday} from './dates';
+import {dateLabel, parisDay, nextComfrat} from './dates';
 
 /**
  * Suivi des NA et NC sur 90 jours (J7, J30, J60, J90) : questions, échéances et règles.
@@ -241,17 +241,18 @@ export const INVITE_ANSWERS = [
 ] as const;
 export type InviteAnswer = (typeof INVITE_ANSWERS)[number]['key'];
 export const isInviteAnswer = (v: unknown): v is InviteAnswer => INVITE_ANSWERS.some((a) => a.key === v);
-/** Com'Frat concernée (voir COMFRAT_DATES) : celle qui vient du vendredi au dimanche (question ouverte), sinon la dernière passée. */
+/** Dimanche concerné : celui qui vient du vendredi au dimanche (question ouverte), sinon le dernier passé. Chaque dimanche, avec ou sans Com'Frat. */
 export function inviteSunday(today = parisDay()) {
   const w = new Date(today + 'T12:00:00Z').getUTCDay();
-  const coming = w >= 5 ? addDays(today, 7 - w) : today;
-  return isComfratDay(coming) ? {day: coming, open: true} : {day: sunday(0, today), open: false};
+  return w >= 5 ? {day: addDays(today, 7 - w), open: true} : {day: addDays(today, -w), open: w === 0};
 }
 /** Prochaine Com'Frat (aujourd'hui compris) : celui qu'un responsable peut annoncer « sans Com'Frat », dès le lundi. */
 export const nextSunday = (today = parisDay()) => nextComfrat(today);
 /** Personnes encore suivies, que leur pilier peut inviter. */
 export const invitable = (files: SuiviFile[]) => files.filter((f) => f.validated && !f.journey.closed);
-export const inviteText = (first: string, pilier: string, day: string) => `Bonjour ${first}, c’est ${pilier}, de la famille Les Persévérants. J’aimerais t’inviter à notre Com’Frat du ${dateLabel(day, {weekday: 'long', day: 'numeric', month: 'long'})}, après le culte. Seras-tu des nôtres ?`;
+/** À quoi l'on invite : « à la Com’Frat du … » si elle a lieu ce dimanche-là, sinon « au culte du … ». */
+export const inviteTo = (day: string, comfrat: boolean) => `${comfrat ? 'à la Com’Frat' : 'au culte'} du ${dateLabel(day, {weekday: 'long', day: 'numeric', month: 'long'})}`;
+export const inviteText = (first: string, pilier: string, day: string, comfrat = true) => `Bonjour ${first}, c’est ${pilier}, de la famille Les Persévérants. J’aimerais t’inviter ${comfrat ? `à notre Com’Frat du ${dateLabel(day, {weekday: 'long', day: 'numeric', month: 'long'})}, après le culte` : inviteTo(day, false)}. Seras-tu des nôtres ?`;
 
 /** Étapes à remplir maintenant (jour même ou en retard) d'une liste de fiches attribuées. */
 export const pendingSteps = (files: SuiviFile[]) => files.flatMap((f) => (f.validated ? f.journey.steps.filter((s) => s.state === 'retard' || s.state === 'aujourdhui').map((s) => ({file: f, step: s})) : []));

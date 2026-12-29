@@ -2,7 +2,7 @@ import {db} from '../db/raw';
 import {appEnv} from './env';
 import {dateLabel, parisDay} from './dates';
 import {loadFiles} from './suivi-store';
-import {ALERT_AFTER, REMIND_BEFORE, REMIND_EVERY, addDays, diffDays, invitable, type StepInfo, type SuiviFile} from './suivi';
+import {ALERT_AFTER, REMIND_BEFORE, REMIND_EVERY, addDays, diffDays, invitable, inviteTo, type StepInfo, type SuiviFile} from './suivi';
 
 /** Rappels automatiques par e-mail, envoyés une fois par jour (voir vercel.json et /api/suivi/rappels). */
 export const SITE = 'https://comfratperseverants.vercel.app';
@@ -38,7 +38,7 @@ function compose(to: string, subject: string, hello: string, sections: {title: s
 }
 
 /** Décide des messages du jour à partir des fiches et de ce qui a déjà été envoyé. Sans envoi : testable seul. */
-export function planReminders(files: SuiviFile[], sent: Mark[], contacts: Map<string, string>, alertTo: string, today: string, inviteDay: string | null = null) {
+export function planReminders(files: SuiviFile[], sent: Mark[], contacts: Map<string, string>, alertTo: string, today: string, inviteDay: string | null = null, comfrat = true) {
   const mails: {mail: Mail; marks: Mark[]}[] = [], alerts: Item[] = [];
   const last = (f: string, s: string, kinds: string[]) => sent.filter((m) => m.person === f && m.step === s && kinds.includes(m.kind)).map((m) => m.day).sort().at(-1);
   const active = files.filter((f) => f.validated && f.pilier && !f.journey.closed);
@@ -58,7 +58,7 @@ export function planReminders(files: SuiviFile[], sent: Mark[], contacts: Map<st
     const to = contacts.get(pilier);
     if (!to || (!fresh.length && !trigger.length && !askNow)) continue;
     const sections = [
-      ...(askNow ? [{title: `As-tu invité tes bien-aimés NA/NC à la Com’Frat du ${dateLabel(inviteDay!, {weekday: 'long', day: 'numeric', month: 'long'})} ?`, rows: ask.map((f): [string, string] => [f.first, f.invite ? 'pas encore contacté·e' : 'à inviter'])}] : []),
+      ...(askNow ? [{title: `As-tu invité tes bien-aimés NA/NC ${inviteTo(inviteDay!, comfrat)} ?`, rows: ask.map((f): [string, string] => [f.first, f.invite ? 'pas encore contacté·e' : 'à inviter'])}] : []),
       ...(fresh.length ? [{title: 'Personnes qui te sont confiées', rows: fresh.map((f): [string, string] => [`${f.first} (${f.status})`, f.journey.steps.filter((s) => s.state !== 'non_renseigne' && s.state !== 'fait').map((s) => `${s.key} le ${dateLabel(s.due, {day: 'numeric', month: 'short'})}`).join(', ')])}] : []),
       ...(open.length ? [{title: 'Suivis à compléter', rows: open.map((i): [string, string] => [`${i.file.first}, suivi ${i.step.key}`, when(i)])}] : []),
     ];
@@ -87,7 +87,7 @@ export async function sendReminders() {
     d.prepare('SELECT person,step,kind,day FROM suivi_reminders').all<Mark>(),
     d.prepare("SELECT name,email FROM suivi_piliers WHERE code_hash IS NOT NULL AND email<>''").all<{name: string; email: string}>(),
   ]);
-  const plan = planReminders(files, marks.results, new Map(piliers.results.map((p) => [p.name, p.email])), appEnv().SUIVI_ALERT_EMAIL?.trim() || '', today, sunday.open ? sunday.day : null);
+  const plan = planReminders(files, marks.results, new Map(piliers.results.map((p) => [p.name, p.email])), appEnv().SUIVI_ALERT_EMAIL?.trim() || '', today, sunday.open ? sunday.day : null, sunday.comfrat);
   if (!plan.length) return {configured: true, sent: 0, failed: 0};
   const send = await smtp();
   let sent = 0, failed = 0;

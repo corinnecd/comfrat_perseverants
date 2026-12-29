@@ -1,3 +1,4 @@
+import {countsAsComfrat, isComfratDay} from './dates';
 import {byFirstName} from './name-order';
 import {db, isUniqueViolation} from '../db/raw';
 import {parisDay} from './dates';
@@ -43,7 +44,7 @@ export async function loadFiles(opts: {pilier?: string; person?: string} = {}) {
     d.prepare("SELECT a.person,a.day,a.mode FROM attendance a JOIN suivi_files f ON f.person=a.person UNION ALL SELECT person,day,'Pilier' FROM suivi_absences WHERE present=1").all<{person: string; day: string; mode: string}>(),
     d.prepare('SELECT person FROM suivi_absences WHERE present=0 AND day=?').bind(meetingDay).all<{person: string}>(),
   ]);
-  const days = (await d.prepare('SELECT DISTINCT day FROM attendance WHERE day>=? AND day<=?').bind(SUIVI_SINCE, today).all<{day: string}>()).results.map((x) => x.day);
+  const days = (await d.prepare('SELECT DISTINCT day FROM attendance WHERE day>=? AND day<=?').bind(SUIVI_SINCE, today).all<{day: string}>()).results.map((x) => x.day).filter(countsAsComfrat);
   // Invitations du dimanche concerné, et dimanches sans Com'Frat signalés par un responsable.
   const sunday = inviteSunday(today), next = nextSunday(today);
   const [asked, off] = await Promise.all([
@@ -66,10 +67,10 @@ export async function loadFiles(opts: {pilier?: string; person?: string} = {}) {
     };
   });
   files.sort(byFirstName);
-  return {files, meetingDay, today, cancelled, next, sunday: {day: sunday.day, open: sunday.open && !cancelled.includes(sunday.day)}};
+  return {files, meetingDay, today, cancelled, next, sunday: {day: sunday.day, open: sunday.open, comfrat: isComfratDay(sunday.day) && !cancelled.includes(sunday.day)}};
 }
 
-/** Annonce (ou rétablit) « Pas de Com'Frat ce dimanche » : ni question, ni e-mail d'invitation. N'efface aucune réponse. */
+/** Annonce (ou rétablit) « Pas de Com'Frat ce dimanche » : les piliers invitent alors au culte. N'efface aucune réponse. */
 export async function setNoMeeting(body: Record<string, unknown>) {
   if (typeof body.off !== 'boolean' || body.day !== nextSunday()) throw new SuiviError('Ce dimanche a changé. Rechargez la page.', 409);
   if (body.off) await db().prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO NOTHING').bind(NO_MEETING + body.day, new Date().toISOString()).run();

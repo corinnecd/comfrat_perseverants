@@ -127,7 +127,7 @@ export function badgesFor(personId: string, presences: Presence[], occurrences: 
   const out: Badge[] = [];
   if (points >= 1) out.push({emoji: '🌱', label: 'Premiers pas', description: 'Premier point de la saison'});
   const streak = sundayStreak(personId, presences, occurrences, season);
-  if (streak >= 3) out.push({emoji: '🔥', label: `Série de ${streak} dimanches`, description: `${streak} Com’Frat d’affilée sans manquer`});
+  if (streak >= 3) out.push({emoji: '🔥', label: `Série de ${streak} Com’Frat`, description: `${streak} d’affilée sans manquer`});
   const months = new Map<string, string[]>();
   for (const d of sundays) { const m = d.slice(0, 7); if (!months.has(m)) months.set(m, []); months.get(m)!.push(d); }
   const faithful = [...months.entries()].filter(([, days]) => days.length >= 2 && days.every((d) => has.has('dimanche' + d))).map(([m]) => MONTHS[Number(m.slice(5, 7)) - 1]);

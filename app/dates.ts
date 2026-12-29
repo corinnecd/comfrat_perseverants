@@ -26,6 +26,8 @@ export function isComfratDay(day: string) {
   const planned = COMFRAT_DATES[day.slice(0, 4)];
   return planned ? planned.includes(day) : new Date(day + 'T12:00:00Z').getUTCDay() === 0 && !NO_COMFRAT.includes(day);
 }
+/** Une présence de Com'Frat ne compte (points, absences, total du mois) que si la date est au calendrier. Les années sans calendrier gardent tout. */
+export const countsAsComfrat = (day: string) => !COMFRAT_DATES[day.slice(0, 4)] || isComfratDay(day);
 /** Dimanche de Com'Frat : 0 = le dernier (jour de référence compris), -1 = celui d'avant, 1 = le suivant (après la référence). */
 export function sunday(offset = 0, referenceDay = parisDay()) {
   const date = new Date(referenceDay + 'T12:00:00Z'), iso = () => date.toISOString().slice(0, 10);

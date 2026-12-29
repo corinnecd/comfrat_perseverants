@@ -6,7 +6,7 @@ import SuiviFiche, {SavedNotice, stepLabel} from '../suivi-fiche';
 import {PASTEURS, PILIERS} from '../referents';
 import {INVITE_ANSWERS, invitable, inviteText, pendingSteps, waLink, waNumber, type SuiviFile} from '../suivi';
 
-type Data = {pilier: string; team?: boolean; files: SuiviFile[]; meetingDay: string; today: string; cancelled: string[]; sunday: {day: string; open: boolean}};
+type Data = {pilier: string; team?: boolean; files: SuiviFile[]; meetingDay: string; today: string; cancelled: string[]; sunday: {day: string; open: boolean; comfrat: boolean}};
 type State = {kind: 'loading'} | {kind: 'login'; names: string[]} | {kind: 'invite'; token: string; name: string; email: string; phone: string} | {kind: 'open'; data: Data};
 const long = (d: string) => dateLabel(d, {weekday: 'long', day: 'numeric', month: 'long'});
 
@@ -129,10 +129,10 @@ export default function SuiviPage() {
       {savedOne && <SavedNotice name={`${savedOne.first} ${savedOne.last}`.trim()} onClose={() => setSavedId('')}/>}
       {error && <p className="form-error" role="alert">{error}</p>}
       {guests.length > 0 && <section className={'suivi-invites' + (unasked ? '' : ' done')}><h2>{unasked ? 'As-tu invité tes bien-aimés NA/NC\u00a0?' : 'Invitations : tout est renseigné, merci !'}</h2>
-        <p className="suivi-hint">Com’Frat du {long(data.sunday.day)}. {unasked ? `${unasked} personne${unasked > 1 ? 's' : ''} sans réponse. Une réponse par personne suffit.` : 'Tu peux encore modifier tes réponses jusqu’à dimanche.'}</p>
+        <p className="suivi-hint">{data.sunday.comfrat ? 'Com’Frat' : 'Culte'} du {long(data.sunday.day)}. {unasked ? `${unasked} personne${unasked > 1 ? 's' : ''} sans réponse. Une réponse par personne suffit.` : 'Tu peux encore modifier tes réponses jusqu’à dimanche.'}</p>
         {guests.map((f) => <fieldset key={f.id} className="suivi-invite-row" disabled={busy}><legend>{f.first} {f.last}</legend>
           <div className="suivi-invite-answers">{INVITE_ANSWERS.map((a) => <button key={a.key} type="button" className={a.key} aria-pressed={f.invite === a.key} onClick={() => void act({action: 'invitation', person: f.id, day: data.sunday.day, value: a.key})}>{a.label}</button>)}</div>
-          {waNumber(f.phone) ? <a href={waLink(f.phone, inviteText(f.first, data.pilier, data.sunday.day))} target="_blank" rel="noopener noreferrer"><MessageSquare size={15}/> L’inviter par WhatsApp</a> : <small>Ajoute son numéro dans sa fiche, onglet Accueil, pour l’inviter par WhatsApp.</small>}
+          {waNumber(f.phone) ? <a href={waLink(f.phone, inviteText(f.first, data.pilier, data.sunday.day, data.sunday.comfrat))} target="_blank" rel="noopener noreferrer"><MessageSquare size={15}/> L’inviter par WhatsApp</a> : <small>Ajoute son numéro dans sa fiche, onglet Accueil, pour l’inviter par WhatsApp.</small>}
         </fieldset>)}</section>}
       {todo.length > 0 && <section><h2>Suivis à compléter</h2>{todo.map(({file: f, step}) => <div key={f.id + step.key} className={'suivi-card ' + step.state}><div><span><strong>{f.first} {f.last}</strong><small>{f.status}, arrivé·e le {dateLabel(f.arrival, {day: 'numeric', month: 'long'})}</small></span><b>{stepLabel(step)}</b></div><button type="button" className="primary" onClick={() => open(f.id)}>Remplir le suivi {step.key}</button></div>)}</section>}
       {data.cancelled.includes(data.meetingDay) && active.length > 0 && <p className="suivi-note">Pas de Com’Frat le {long(data.meetingDay)} : aucune présence à renseigner.</p>}

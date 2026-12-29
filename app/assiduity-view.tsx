@@ -1,4 +1,5 @@
 'use client';
+import {countsAsComfrat} from './dates';
 import {useEffect, useMemo, useState} from 'react';
 import {ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Copy, FileDown, FileSpreadsheet, ImageDown, MessageSquare, Printer, Send, Trophy} from 'lucide-react';
 import {dateLabel, type Person} from './data';
@@ -37,8 +38,8 @@ export default function AssiduityView({people, attendance, today}: {people: Pers
   }, []);
 
   const {presences, occurrences} = useMemo(() => {
-    const pres: Presence[] = attendance.map((a) => ({person: a.person, day: a.day, activity: 'dimanche'}));
-    const occ: Occurrence[] = [...new Set(attendance.map((a) => a.day))].map((day) => ({day, activity: 'dimanche'}));
+    const pres: Presence[] = attendance.filter((a) => countsAsComfrat(a.day)).map((a) => ({person: a.person, day: a.day, activity: 'dimanche'}));
+    const occ: Occurrence[] = [...new Set(attendance.map((a) => a.day).filter(countsAsComfrat))].map((day) => ({day, activity: 'dimanche'}));
     for (const e of online || []) {
       const a = onlineActivity(e.kind);
       if (!a) continue;
@@ -180,7 +181,7 @@ export default function AssiduityView({people, attendance, today}: {people: Pers
               {top.length > 0 && <ol className="assiduity-list" start={4}>
                 {top.map((r) => <Row key={r.id} r={r} possible={possible} name={name(r)} since={since(r)} badges={badgeMap.get(r.id) || []} trend={trend(r)}/>)}
               </ol>}
-              <p className="assiduity-legend">🌱 Premiers pas · 🔥 Série de dimanches · 🌟 Fidèle du mois · 🙏 Cœur de prière · 📖 Disciple assidu·e · 🎉 Palier de points <small>(badges de la saison · ▲▼ : places gagnées ou perdues par rapport à la période précédente · à égalité de points, celui qui a le plus de présences depuis le début passe devant ; si c’est encore égal : ex æquo)</small></p>
+              <p className="assiduity-legend">🌱 Premiers pas · 🔥 Série de Com’Frat · 🌟 Fidèle du mois · 🙏 Cœur de prière · 📖 Disciple assidu·e · 🎉 Palier de points <small>(badges de la saison · ▲▼ : places gagnées ou perdues par rapport à la période précédente · à égalité de points, celui qui a le plus de présences depuis le début passe devant ; si c’est encore égal : ex æquo)</small></p>
             </>}
         </div>
 

@@ -1,3 +1,4 @@
+import {countsAsComfrat} from '../../../dates';
 import {db} from '../../../../db/raw';
 import {parseCookie} from '../../../checkin-session';
 import {parisDay} from '../../../dates';
@@ -25,11 +26,11 @@ export async function GET(req: Request) {
       d.prepare("SELECT e.day,e.kind FROM event_attendance ea JOIN events e ON e.id=ea.event WHERE ea.person=? AND e.kind IN ('enseignement','intercession') AND e.day>=? AND e.day<=?").bind(person.id, from, to).all<{day: string; kind: string}>(),
     ]);
     const occurrences: Occurrence[] = [
-      ...days.results.map((r) => ({day: r.day, activity: 'dimanche' as const})),
+      ...days.results.filter((r) => countsAsComfrat(r.day)).map((r) => ({day: r.day, activity: 'dimanche' as const})),
       ...events.results.flatMap((e) => { const a = onlineActivity(e.kind); return a ? [{day: e.day, activity: a}] : []; }),
     ];
     const presences: Presence[] = [
-      ...mineSun.results.map((r) => ({person: person.id, day: r.day, activity: 'dimanche' as const})),
+      ...mineSun.results.filter((r) => countsAsComfrat(r.day)).map((r) => ({person: person.id, day: r.day, activity: 'dimanche' as const})),
       ...mineOnline.results.flatMap((e) => { const a = onlineActivity(e.kind); return a ? [{person: person.id, day: e.day, activity: a}] : []; }),
     ];
     return json({first: person.first, summary: personSummary(person.id, presences, occurrences, season)});

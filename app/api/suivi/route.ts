@@ -19,7 +19,7 @@ export async function GET(req: Request) {
       const name = await currentPilier(req);
       if (!name || !inviteSunday().open) return json({missing: 0});
       const {files, sunday} = await loadFiles({pilier: name});
-      return json({pilier: name, day: sunday.day, missing: sunday.open ? invitable(files).filter((f) => !f.invite).length : 0});
+      return json({pilier: name, day: sunday.day, comfrat: sunday.comfrat, missing: sunday.open ? invitable(files).filter((f) => !f.invite).length : 0});
     }
     const pilier = await currentPilier(req);
     if (!pilier) return json({pilier: null, names: await activatedPiliers()});
