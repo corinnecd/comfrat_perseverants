@@ -27,5 +27,6 @@ const person = {id: 'a', first: 'A', last: 'B', status: 'Membre', created: '2026
 const others = (...days: string[]) => [{person: 'a', day: '2026-12-20', time: '', mode: ''}, ...days.map((day) => ({person: 'b', day, time: '', mode: ''}))];
 assert.equal(monthlyPresence([person], [{person: 'a', day: '2027-01-10', time: '', mode: ''}, {person: 'a', day: '2027-01-17', time: '', mode: ''}], '2027-01').map((x) => `${x.count}/${x.total}`)[0], '1/2');
 assert.equal(indicator(person, others('2027-01-03', '2027-01-10', '2027-01-17'), '2027-01-17').color, 'yellow');
-assert.equal(indicator(person, others('2027-01-17', '2027-01-31', '2027-02-21'), '2027-02-21').color, 'red');
+// Une Com'Frat manquée : « À suivre » ; deux de suite : « Absent ».
+assert.equal(indicator(person, others('2027-01-17', '2027-01-31'), '2027-01-31').color, 'red');
 console.log('PASS: calendrier des Com’Frat 2027.');
