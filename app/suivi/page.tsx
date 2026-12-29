@@ -1,12 +1,13 @@
 'use client';
+import {isMissing, missingText, newsText, type GroupMember} from '../groupe-text';
 import {useCallback, useEffect, useState} from 'react';
 import {ArrowLeft, ArrowRight, Check, KeyRound, LayoutDashboard, LockKeyhole, MessageSquare} from 'lucide-react';
 import {dateLabel} from '../dates';
 import SuiviFiche, {SavedNotice, stepLabel} from '../suivi-fiche';
 import {PASTEURS, PILIERS} from '../referents';
-import {INVITE_ANSWERS, invitable, inviteText, pendingSteps, waLink, waNumber, type SuiviFile} from '../suivi';
+import {INVITE_ANSWERS, inviteText, pendingSteps, waLink, waNumber, type SuiviFile} from '../suivi';
 
-type Data = {pilier: string; team?: boolean; files: SuiviFile[]; meetingDay: string; today: string; cancelled: string[]; sunday: {day: string; open: boolean; comfrat: boolean}};
+type Data = {pilier: string; team?: boolean; files: SuiviFile[]; meetingDay: string; today: string; cancelled: string[]; group: GroupMember[]; culte: {day: string; asked: boolean}; sunday: {day: string; open: boolean; comfrat: boolean}};
 type State = {kind: 'loading'} | {kind: 'login'; names: string[]} | {kind: 'invite'; token: string; name: string; email: string; phone: string} | {kind: 'open'; data: Data};
 const long = (d: string) => dateLabel(d, {weekday: 'long', day: 'numeric', month: 'long'});
 
@@ -103,7 +104,7 @@ export default function SuiviPage() {
           {codeInput('Je choisis mon code à 6 chiffres', 'new-password')}
           {error && <p className="form-error" role="alert">{error}</p>}
           <button className="primary" disabled={busy}>{busy ? 'Enregistrement…' : 'Ouvrir mes suivis'} <ArrowRight size={16}/></button><small>Ensuite, reviens toujours sur {location.host}/suivi. Garde cette adresse en favori : ton téléphone sera reconnu.</small>
-        </form></> : <><h1>Mes suivis</h1><p className="access-intro">Espace réservé aux piliers qui accompagnent des NA et NC.</p>
+        </form></> : <><h1>Mes suivis</h1><p className="access-intro">Espace réservé aux piliers, pour les personnes qu’ils suivent.</p>
         {state.names.length ? <form className="feedback-code-form suivi-access" onSubmit={(e) => void enter(e, {action: 'login', name, code})}>
           <label>Je suis<select required value={name} onChange={(e) => setName(e.target.value)}><option value="">Choisir mon nom…</option>{state.names.map((n) => <option key={n}>{n}</option>)}</select></label>
           {codeInput('Mon code à 6 chiffres', 'current-password')}
@@ -120,20 +121,28 @@ export default function SuiviPage() {
   const open = (id: string) => { setError(''); setOpenId(id); window.scrollTo(0, 0); };
   const todo = pendingSteps(data.files).sort((a, b) => b.step.late - a.step.late), todoIds = new Set(todo.map((t) => t.file.id));
   const rest = data.files.filter((f) => !todoIds.has(f.id)), active = data.files.filter((f) => !f.journey.closed);
-  const guests = data.sunday.open ? invitable(data.files) : [], unasked = guests.filter((f) => !f.invite).length;
+  const missingOnes = data.group.filter(isMissing);
+  // Les NA et NC déjà demandés dans « Présence à la Com'Frat » ne sont repris ici que s'ils y étaient absents : ils ont pu venir au culte.
+  const asked = new Map(data.culte.day === data.meetingDay && !data.cancelled.includes(data.meetingDay) ? active.map((f) => [f.id, f.presence]) : []);
+  const sundayList = data.group.filter((g) => !asked.has(g.id) || asked.get(g.id) === 'absent'), noAnswer = sundayList.filter((g) => !g.culte).length;
+  const guests = data.sunday.open ? data.group : [], unasked = guests.filter((f) => !f.invite).length;
   const past = data.meetingDay <= data.today, missing = active.filter((f) => !f.presence).length;
   return (
     <main className="suivi-page">
       <header className="suivi-hero"><div><span>COM’FRAT &amp; SUIVI</span><button type="button" onClick={async () => { await call({action: 'logout'}); setName(''); await load(); }}><LockKeyhole size={14}/> Me déconnecter</button></div>
-        <h1>Bonjour {data.pilier}, tu suis {active.length} personne{active.length > 1 ? 's' : ''}.</h1><p>{long(data.today).replace(/^./, (c) => c.toUpperCase())}. {todo.length ? `Il te reste ${todo.length} suivi${todo.length > 1 ? 's' : ''} à compléter.` : 'Tous tes suivis sont à jour, merci !'}</p></header>
+        <h1>Bonjour {data.pilier}, tu suis {data.group.length} personne{data.group.length > 1 ? 's' : ''}.</h1><p>{long(data.today).replace(/^./, (c) => c.toUpperCase())}. {todo.length ? `Il te reste ${todo.length} suivi${todo.length > 1 ? 's' : ''} à compléter.` : 'Tous tes suivis sont à jour, merci !'}</p></header>
       {savedOne && <SavedNotice name={`${savedOne.first} ${savedOne.last}`.trim()} onClose={() => setSavedId('')}/>}
       {error && <p className="form-error" role="alert">{error}</p>}
       {guests.length > 0 && <section className={'suivi-invites' + (unasked ? '' : ' done')}><h2>{unasked ? 'As-tu invité tes bien-aimés NA/NC et tes Disciples\u00a0?' : 'Invitations : tout est renseigné, merci !'}</h2>
         <p className="suivi-hint">{data.sunday.comfrat ? 'Com’Frat' : 'Culte'} du {long(data.sunday.day)}. {unasked ? `${unasked} personne${unasked > 1 ? 's' : ''} sans réponse. Une réponse par personne suffit.` : 'Tu peux encore modifier tes réponses jusqu’à dimanche.'}</p>
         {guests.map((f) => <fieldset key={f.id} className="suivi-invite-row" disabled={busy}><legend>{f.first} {f.last}</legend>
           <div className="suivi-invite-answers">{INVITE_ANSWERS.map((a) => <button key={a.key} type="button" className={a.key} aria-pressed={f.invite === a.key} onClick={() => void act({action: 'invitation', person: f.id, day: data.sunday.day, value: a.key})}>{a.label}</button>)}</div>
-          {waNumber(f.phone) ? <a href={waLink(f.phone, inviteText(f.first, data.pilier, data.sunday.day, data.sunday.comfrat))} target="_blank" rel="noopener noreferrer"><MessageSquare size={15}/> L’inviter par WhatsApp</a> : <small>Ajoute son numéro dans sa fiche, onglet Accueil, pour l’inviter par WhatsApp.</small>}
+          {waNumber(f.phone) ? <a href={waLink(f.phone, inviteText(f.first, data.pilier, data.sunday.day, data.sunday.comfrat))} target="_blank" rel="noopener noreferrer"><MessageSquare size={15}/> L’inviter par WhatsApp</a> : <small>Numéro non renseigné sur sa fiche.</small>}
         </fieldset>)}</section>}
+      {missingOnes.length > 0 && <section className="suivi-absents"><h2>{missingOnes.length > 1 ? `Prends des nouvelles de ${missingOnes.length} personnes` : `Prends des nouvelles de ${missingOnes[0].first}`}</h2><p className="suivi-hint">Absence{missingOnes.length > 1 ? 's' : ''} 2 fois de suite ou plus. Le message WhatsApp est déjà écrit.</p>
+        {missingOnes.map((g) => <div key={g.id} className="suivi-invite-row"><div><strong>{g.first} {g.last}</strong><small>{missingText(g)}</small></div>{waNumber(g.phone) ? <a href={waLink(g.phone, newsText(g, data.pilier))} target="_blank" rel="noopener noreferrer"><MessageSquare size={15}/> Prendre des nouvelles par WhatsApp</a> : <small>Numéro non renseigné sur sa fiche.</small>}</div>)}</section>}
+      {data.culte.asked && sundayList.length > 0 && <section><h2>Qui est venu dimanche ?</h2><p className="suivi-hint">{long(data.culte.day).replace(/^./, (c) => c.toUpperCase())}, au culte ou à la Com’Frat. {noAnswer ? `${noAnswer} personne${noAnswer > 1 ? 's' : ''} à renseigner.` : 'Tout est renseigné, merci !'}</p>
+        <div className="suivi-list">{sundayList.map((g) => { const locked = g.by === 'soi' || g.by === 'comfrat'; return <div key={g.id} className="suivi-presence"><div><strong>{g.first} {g.last}</strong><small>{g.by === 'soi' ? 'A validé sa présence' : g.by === 'comfrat' ? 'Présent·e à la Com’Frat' : g.culte ? 'Renseigné par toi' : 'Non renseigné'}</small></div><div><button type="button" disabled={busy || locked} aria-pressed={g.culte === 'present'} onClick={() => void act({action: 'culte', person: g.id, day: data.culte.day, value: 'present'})}>Était là</button><button type="button" disabled={busy || locked} aria-pressed={g.culte === 'absent'} onClick={() => void act({action: 'culte', person: g.id, day: data.culte.day, value: 'absent'})}>Absent·e</button></div></div>; })}</div></section>}
       {todo.length > 0 && <section><h2>Suivis à compléter</h2>{todo.map(({file: f, step}) => <div key={f.id + step.key} className={'suivi-card ' + step.state}><div><span><strong>{f.first} {f.last}</strong><small>{f.status}, arrivé·e le {dateLabel(f.arrival, {day: 'numeric', month: 'long'})}</small></span><b>{stepLabel(step)}</b></div><button type="button" className="primary" onClick={() => open(f.id)}>Remplir le suivi {step.key}</button></div>)}</section>}
       {data.cancelled.includes(data.meetingDay) && active.length > 0 && <p className="suivi-note">Pas de Com’Frat le {long(data.meetingDay)} : aucune présence à renseigner.</p>}
       {active.length > 0 && !data.cancelled.includes(data.meetingDay) && <section><h2>Présence à la Com’Frat</h2><p className="suivi-hint">{past ? `${long(data.meetingDay).replace(/^./, (c) => c.toUpperCase())}. ${missing ? `${missing} personne${missing > 1 ? 's' : ''} à renseigner.` : 'Tout est renseigné, merci !'}` : `Tu pourras la renseigner ${long(data.meetingDay)}.`}</p>
@@ -143,7 +152,7 @@ export default function SuiviPage() {
           return <div key={f.id} className="suivi-presence"><div><strong>{f.first} {f.last}</strong><small>{locked ? 'Enregistrée à l’accueil' : f.presence ? 'Renseigné' : 'Non renseigné'}</small></div><div><button type="button" disabled={busy || locked} aria-pressed={f.presence === 'present'} onClick={() => set('present')}>Présent·e</button><button type="button" disabled={busy || locked} aria-pressed={f.presence === 'absent'} onClick={() => set('absent')}>Absent·e</button></div></div>;
         })}</div>}</section>}
       {rest.length > 0 && <section><h2>À jour</h2><div className="suivi-list">{rest.map((f) => <button key={f.id} type="button" className="suivi-row" onClick={() => open(f.id)}><strong>{f.first} {f.last}</strong><small>{f.journey.closed || (f.journey.next ? `${f.journey.next.key} le ${dateLabel(f.journey.next.due, {day: 'numeric', month: 'long'})}` : '')}</small></button>)}</div></section>}
-      {!data.files.length && <p className="suivi-note">Aucune personne ne t’est encore confiée. Tu recevras un e-mail dès qu’un responsable t’en attribuera une.</p>}
+      {!data.files.length && !data.group.length && <p className="suivi-note">Aucune personne ne t’est encore confiée. Tu recevras un e-mail dès qu’un responsable t’en attribuera une.</p>}
       <section className="suivi-foot"><Exit team={data.team}/><ChangeCode/></section>
     </main>
   );

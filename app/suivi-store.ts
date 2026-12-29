@@ -198,6 +198,8 @@ export async function mergeNewcomer(body: Record<string, unknown>) {
     d.prepare('DELETE FROM suivi_absences WHERE person=?').bind(target.id),
     d.prepare('DELETE FROM suivi_reminders WHERE person=?').bind(target.id),
     d.prepare('DELETE FROM suivi_invitations WHERE person=?').bind(target.id),
+    d.prepare('INSERT INTO culte(person,day,present,source,author,time) SELECT ?,day,present,source,author,time FROM culte WHERE person=? ON CONFLICT DO NOTHING').bind(target.id, from.id),
+    d.prepare('DELETE FROM culte WHERE person=?').bind(from.id),
     ...['suivi_files', 'suivi_steps', 'suivi_absences', 'suivi_reminders', 'suivi_invitations'].map((t) => d.prepare(`UPDATE ${t} SET person=? WHERE person=?`).bind(target.id, from.id)),
     d.prepare("UPDATE suivi_files SET civility=CASE WHEN civility='' THEN ? ELSE civility END WHERE person=?").bind(target.civility, target.id),
     d.prepare('INSERT INTO person_details(person,followed_by) VALUES(?,?) ON CONFLICT(person) DO UPDATE SET followed_by=excluded.followed_by').bind(target.id, REF_PREFIX + from.pilier),

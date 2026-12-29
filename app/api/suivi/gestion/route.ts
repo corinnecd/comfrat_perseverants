@@ -1,5 +1,6 @@
 import {db} from '../../../../db/raw';
 import {hasTeamAccess} from '../../../feedback-access';
+import {loadGroups} from '../../../groupe';
 import {createInvite, revokePilier} from '../../../suivi-access';
 import {SuiviError, addNewcomers, assign, fileAction, loadFiles, mergeNewcomer, removeNewcomer, setNoMeeting} from '../../../suivi-store';
 import {remindersConfigured} from '../../../suivi-rappels';
@@ -17,7 +18,7 @@ async function everything() {
     loadFiles(),
     db().prepare('SELECT name,phone,(code_hash IS NOT NULL) AS active,(invite_expires>?) AS invited,relanced,requested FROM suivi_piliers').bind(new Date().toISOString()).all(),
   ]);
-  return {...data, piliers: piliers.results, reminders: remindersConfigured()};
+  return {...data, groups: (await loadGroups(data.files)).filter((g) => g.pilier), piliers: piliers.results, reminders: remindersConfigured()};
 }
 
 /** Suivi complet : réservé au code équipe des responsables (jamais à l'équipe d'accueil). */

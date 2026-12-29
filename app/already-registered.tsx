@@ -17,7 +17,7 @@ import FollowedByField from './followed-by-field';
  * seulement après « Oui, c'est bien moi », l'appareil est reconnu et `onFound` enregistre la présence.
  * En cas de blocage seulement, `scanner` (le scan du QR personnel) est proposé en second temps.
  */
-export default function AlreadyRegistered({onFound, scanner, onNewRegistration}: {onFound: (first: string, token: string) => Promise<void> | void; scanner?: React.ReactNode; onNewRegistration?: () => void}) {
+export default function AlreadyRegistered({onFound, scanner, onNewRegistration, openLabel = 'Déjà inscrit·e : je valide ma présence'}: {openLabel?: string; onFound: (first: string, token: string) => Promise<void> | void; scanner?: React.ReactNode; onNewRegistration?: () => void}) {
   const [open, setOpen] = useState(false);
   const [first, setFirst] = useState(''), [last, setLast] = useState(''), [email, setEmail] = useState('');
   const [needEmail, setNeedEmail] = useState(false);
@@ -87,7 +87,7 @@ export default function AlreadyRegistered({onFound, scanner, onNewRegistration}:
     </form>
   );
 
-  if (!open) return <button type="button" className="secondary already-registered-open" onClick={() => setOpen(true)}><UserCheck size={18}/> Déjà inscrit·e : je valide ma présence</button>;
+  if (!open) return <button type="button" className="secondary already-registered-open" onClick={() => setOpen(true)}><UserCheck size={18}/> {openLabel}</button>;
 
   return (
     <form className="registration-form already-registered-form" onSubmit={find}>

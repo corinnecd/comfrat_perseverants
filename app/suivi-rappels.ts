@@ -1,8 +1,11 @@
+import {loadGroups} from './groupe';
+import {missingText, type GroupMember} from './groupe-text';
+import {lastCompletedSunday} from './meeting-calendar';
 import {db} from '../db/raw';
 import {appEnv} from './env';
 import {dateLabel, parisDay} from './dates';
 import {loadFiles} from './suivi-store';
-import {ALERT_AFTER, REMIND_BEFORE, REMIND_EVERY, addDays, diffDays, invitable, inviteTo, type StepInfo, type SuiviFile} from './suivi';
+import {ALERT_AFTER, REMIND_BEFORE, REMIND_EVERY, addDays, diffDays, inviteTo, type StepInfo, type SuiviFile} from './suivi';
 
 /** Rappels automatiques par e-mail, envoyés une fois par jour (voir vercel.json et /api/suivi/rappels). */
 export const SITE = 'https://comfratperseverants.vercel.app';
@@ -38,11 +41,11 @@ function compose(to: string, subject: string, hello: string, sections: {title: s
 }
 
 /** Décide des messages du jour à partir des fiches et de ce qui a déjà été envoyé. Sans envoi : testable seul. */
-export function planReminders(files: SuiviFile[], sent: Mark[], contacts: Map<string, string>, alertTo: string, today: string, inviteDay: string | null = null, comfrat = true) {
+export function planReminders(files: SuiviFile[], sent: Mark[], contacts: Map<string, string>, alertTo: string, today: string, inviteDay: string | null = null, comfrat = true, groups: GroupMember[] = []) {
   const mails: {mail: Mail; marks: Mark[]}[] = [], alerts: Item[] = [];
   const last = (f: string, s: string, kinds: string[]) => sent.filter((m) => m.person === f && m.step === s && kinds.includes(m.kind)).map((m) => m.day).sort().at(-1);
   const active = files.filter((f) => f.validated && f.pilier && !f.journey.closed);
-  for (const pilier of [...new Set(active.map((f) => f.pilier!))].sort()) {
+  for (const pilier of [...new Set([...active.map((f) => f.pilier!), ...groups.flatMap((g) => g.pilier || [])])].sort()) {
     const mine = active.filter((f) => f.pilier === pilier);
     const fresh = mine.filter((f) => !last(f.id, 'J0', ['accueil']));
     const open: Item[] = mine.flatMap((file) => file.journey.steps.filter((s) => ['ouvert', 'aujourdhui', 'retard'].includes(s.state)).map((step) => ({file, step, diff: diffDays(today, step.due)}))).filter((i) => i.diff >= -REMIND_BEFORE).sort((a, b) => b.diff - a.diff);
@@ -53,7 +56,7 @@ export function planReminders(files: SuiviFile[], sent: Mark[], contacts: Map<st
     });
     for (const i of open) if (i.diff >= ALERT_AFTER && !last(i.file.id, i.step.key, ['alerte'])) alerts.push(i);
     // Invitations : le vendredi à toute personne sans réponse ; le samedi, aussi à celles « pas encore contactées ». Rien le dimanche.
-    const ask = inviteDay && today < inviteDay ? invitable(mine).filter((f) => !f.invite || (f.invite === 'a_contacter' && today === addDays(inviteDay, -1))) : [];
+    const ask = inviteDay && today < inviteDay ? groups.filter((g) => g.pilier === pilier).filter((f) => !f.invite || (f.invite === 'a_contacter' && today === addDays(inviteDay, -1))) : [];
     const askNow = ask.some((f) => last(f.id, 'INV', ['invitation']) !== today);
     const to = contacts.get(pilier);
     if (!to || (!fresh.length && !trigger.length && !askNow)) continue;
@@ -75,6 +78,40 @@ export function planReminders(files: SuiviFile[], sent: Mark[], contacts: Map<st
   return mails;
 }
 
+/** Les alertes « 2 Com'Frat manquées » commencent avec la première Com'Frat du calendrier 2027. */
+export const ABSENCES_FROM = '2027-01-17';
+
+/**
+ * Personne pas vue 2 dimanches de suite (culte ou Com'Frat), ou venue au culte mais absente à 2 Com'Frat de suite :
+ * un e-mail à son pilier, une seule fois tant qu'elle n'est pas revenue. Sans pilier joignable : un résumé chiffré à la responsable.
+ */
+export function planAbsences(groups: GroupMember[], sent: Mark[], contacts: Map<string, string>, alertTo: string, today: string, comfrat: boolean) {
+  const kindOf = (g: GroupMember) => (g.missed >= 2 ? {step: 'ABS', seen: g.seen} : comfrat && g.missedComfrat >= 2 ? {step: 'ABC', seen: g.seenComfrat} : null);
+  const fresh = (kind: string) => groups.flatMap((g) => {
+    const k = kindOf(g), l = k && sent.filter((m) => m.person === g.id && m.step === k.step && m.kind === kind).map((m) => m.day).sort().at(-1);
+    return k && (!l || (!!k.seen && l < k.seen)) ? [{g, mark: {person: g.id, step: k.step, kind, day: today}}] : [];
+  });
+  const reachable = (g: GroupMember) => !!g.pilier && contacts.has(g.pilier), mails: {mail: Mail; marks: Mark[]}[] = [];
+  const mine = fresh('absence').filter((x) => reachable(x.g));
+  for (const pilier of [...new Set(mine.map((x) => x.g.pilier!))].sort()) {
+    const list = mine.filter((x) => x.g.pilier === pilier), one = list.length === 1;
+    mails.push({
+      mail: compose(contacts.get(pilier)!, one ? `${pilier}, prends des nouvelles de ${list[0].g.first}` : `${pilier}, prends des nouvelles de ${list.length} personnes de ton groupe`, `Bonjour ${pilier}, ${one ? 'la présence de cette personne n’a pas été notée' : 'la présence de ces personnes n’a pas été notée'} 2 fois de suite.`, [{title: 'À contacter', rows: list.map(({g}): [string, string] => [`${g.first} ${g.last.trim().slice(0, 1).toUpperCase()}.`, missingText(g)])}], 'Prendre des nouvelles', SITE + '/suivi', 'Dans ton espace, un message WhatsApp est déjà prêt. Si la personne était là, indique « Était là ».'),
+      marks: list.map((x) => x.mark),
+    });
+  }
+  const others = fresh('absence_resp').filter((x) => !reachable(x.g));
+  if (others.length && alertTo) {
+    const count = new Map<string, number>();
+    for (const {g} of others) { const k = g.pilier ? `${g.pilier} (sans accès)` : 'Pilier non renseigné'; count.set(k, (count.get(k) || 0) + 1); }
+    mails.push({
+      mail: compose(alertTo, `Absences : ${plural(others.length, 'personne', 'personnes')} sans pilier joignable`, 'Bonjour, ces personnes ont été absentes 2 fois de suite, mais leur pilier n’a pas pu être prévenu.', [{title: 'Par pilier', rows: [...count].sort((a, b) => b[1] - a[1]).map(([k, n]): [string, string] => [k, plural(n, 'personne', 'personnes')])}], 'Voir les noms', SITE + '/gestion', 'Les noms sont dans Présences, « Présence au culte ». Pour que les piliers reçoivent l’alerte, envoyez-leur une invitation dans « Suivi NA / NC ».'),
+      marks: others.map((x) => x.mark),
+    });
+  }
+  return mails;
+}
+
 export async function sendReminders() {
   if (!remindersConfigured()) return {configured: false, sent: 0, failed: 0};
   const d = db(), now = new Date();
@@ -83,11 +120,13 @@ export async function sendReminders() {
   const lock = await d.prepare("INSERT INTO settings(key,value) VALUES('suivi_rappels_verrou',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value WHERE settings.value<?").bind(now.toISOString(), new Date(now.getTime() - 600000).toISOString()).run();
   if (!lock.meta.changes) return {configured: true, sent: 0, failed: 0, busy: true};
   const {files, today, sunday} = await loadFiles();
+  const groups = await loadGroups(files, undefined, now);
   const [marks, piliers] = await Promise.all([
     d.prepare('SELECT person,step,kind,day FROM suivi_reminders').all<Mark>(),
     d.prepare("SELECT name,email FROM suivi_piliers WHERE code_hash IS NOT NULL AND email<>''").all<{name: string; email: string}>(),
   ]);
-  const plan = planReminders(files, marks.results, new Map(piliers.results.map((p) => [p.name, p.email])), appEnv().SUIVI_ALERT_EMAIL?.trim() || '', today, sunday.open ? sunday.day : null, sunday.comfrat);
+  const plan = planReminders(files, marks.results, new Map(piliers.results.map((p) => [p.name, p.email])), appEnv().SUIVI_ALERT_EMAIL?.trim() || '', today, sunday.open ? sunday.day : null, sunday.comfrat, groups);
+  plan.push(...planAbsences(groups, marks.results, new Map(piliers.results.map((p) => [p.name, p.email])), appEnv().SUIVI_ALERT_EMAIL?.trim() || '', today, lastCompletedSunday(now) >= ABSENCES_FROM));
   if (!plan.length) return {configured: true, sent: 0, failed: 0};
   const send = await smtp();
   let sent = 0, failed = 0;

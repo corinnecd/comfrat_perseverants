@@ -68,4 +68,6 @@ export const SCHEMA: string[] = [
   "UPDATE suivi_files SET pilier='Corinne' WHERE pilier='Corinne Diarra'",
   "UPDATE suivi_piliers SET name='Corinne' WHERE name='Corinne Diarra' AND NOT EXISTS (SELECT 1 FROM suivi_piliers WHERE name='Corinne')",
   "UPDATE suivi_sessions SET pilier='Corinne' WHERE pilier='Corinne Diarra'",
+  // Présence au culte, chaque dimanche (db/neon/0016_culte.sql).
+  "CREATE TABLE IF NOT EXISTS culte (\n  person  TEXT NOT NULL REFERENCES people (id) ON DELETE CASCADE,\n  day     TEXT NOT NULL,\n  present INTEGER NOT NULL DEFAULT 1,\n  source  TEXT NOT NULL,\n  author  TEXT NOT NULL,\n  time    TEXT NOT NULL,\n  PRIMARY KEY (person, day)\n)",
 ];

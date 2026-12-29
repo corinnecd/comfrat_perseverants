@@ -1,6 +1,8 @@
 import {activate, activatedPiliers, changeCode, closeSession, currentPilier, inviteOwner, login, renewSession, requestInvite} from '../../suivi-access';
 import {hasTeamAccess} from '../../feedback-access';
-import {invitable, inviteSunday} from '../../suivi';
+import {groupAction, loadGroups} from '../../groupe';
+import {CULTE_SINCE, lastSunday} from '../../groupe-text';
+import {inviteSunday} from '../../suivi';
 import {SuiviError, fileAction, loadFiles} from '../../suivi-store';
 
 export const dynamic = 'force-dynamic';
@@ -11,6 +13,8 @@ const failure = (e: unknown) => {
   return json({error: 'Service indisponible. Réessaie dans un instant.'}, 503);
 };
 
+const withGroup = async (pilier: string) => { const data = await loadFiles({pilier}); return {...data, group: await loadGroups(data.files, pilier), culte: {day: lastSunday(), asked: lastSunday() >= CULTE_SINCE}}; };
+
 /** Espace pilier : uniquement les NA et NC qui lui sont attribués. */
 export async function GET(req: Request) {
   try {
@@ -18,13 +22,13 @@ export async function GET(req: Request) {
     if (new URL(req.url).searchParams.has('invitations')) {
       const name = await currentPilier(req);
       if (!name || !inviteSunday().open) return json({missing: 0});
-      const {files, sunday} = await loadFiles({pilier: name});
-      return json({pilier: name, day: sunday.day, comfrat: sunday.comfrat, missing: sunday.open ? invitable(files).filter((f) => !f.invite).length : 0});
+      const {group, sunday} = await withGroup(name);
+      return json({pilier: name, day: sunday.day, comfrat: sunday.comfrat, missing: sunday.open ? group.filter((g) => !g.invite).length : 0});
     }
     const pilier = await currentPilier(req);
     if (!pilier) return json({pilier: null, names: await activatedPiliers()});
     // `team` : ce navigateur a aussi l'accès responsable, on lui propose donc le tableau de bord.
-    const [data, renewed, team] = await Promise.all([loadFiles({pilier}), renewSession(req), hasTeamAccess(req)]);
+    const [data, renewed, team] = await Promise.all([withGroup(pilier), renewSession(req), hasTeamAccess(req)]);
     return json({pilier, team: !!team, ...data}, 200, {'Set-Cookie': renewed});
   } catch (e) { return failure(e); }
 }
@@ -44,7 +48,8 @@ export async function POST(req: Request) {
     const pilier = await currentPilier(req);
     if (!pilier) return json({error: 'Ta session est terminée. Entre à nouveau ton code.', signedOut: true}, 401);
     if (b.action === 'code') { await changeCode(req, pilier, b); return json({ok: true}); }
-    await fileAction(b, pilier, pilier);
-    return json({ok: true, pilier, ...(await loadFiles({pilier}))});
+    if (b.action === 'invitation' || b.action === 'culte') await groupAction(b, pilier, (await loadFiles({pilier})).files);
+    else await fileAction(b, pilier, pilier);
+    return json({ok: true, pilier, ...(await withGroup(pilier))});
   } catch (e) { return failure(e); }
 }
