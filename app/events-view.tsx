@@ -1,4 +1,5 @@
 'use client';
+import NameColumns from './name-columns';
 import {untilLabel} from './dates';
 import {hasInviter} from './data';
 import {invitedText} from './invited-by-field';
@@ -184,7 +185,7 @@ export default function EventsView({people, focusId = ''}: {people: Person[]; fo
                       ))}
                     </ul>
                   )}
-                  {attendees.some((a) => a.status === 'Pilier') && <p className="piliers-present"><strong>Piliers présents ({attendees.filter((a) => a.status === 'Pilier').length}) :</strong> {attendees.filter((a) => a.status === 'Pilier').sort(byFirstName).map((a) => `${a.first} ${a.last}`).join(', ')}</p>}
+                  {attendees.some((a) => a.status === 'Pilier') && <div className="piliers-present"><strong>Piliers présents ({attendees.filter((a) => a.status === 'Pilier').length})</strong><NameColumns names={attendees.filter((a) => a.status === 'Pilier').sort(byFirstName).map((a) => `${a.first} ${a.last}`)}/></div>}
                   {attendees.length === 0 ? <p className="accueil-hint">Personne pour l’instant.</p> : (
                     <ul className="event-attendees">
                       {attendees.map((a) => (

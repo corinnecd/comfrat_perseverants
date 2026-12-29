@@ -1,4 +1,5 @@
 'use client';
+import NameColumns from './name-columns';
 import {Fragment, useEffect, useMemo, useState} from 'react';
 import {ChevronDown, ChevronUp, Download, Globe, Landmark, MapPin} from 'lucide-react';
 import {dateLabel, type Attendance, type Person} from './data';
@@ -75,7 +76,7 @@ export default function PiliersEvents({people, attendance, today}: {people: Pers
                         <td><b className="big-count">{m.attendees.length}</b></td>
                         <td><b className="big-count">{m.present.length}</b> / {piliers.length}</td>
                       </tr>
-                      {open && <tr className="meeting-names"><td colSpan={3}>{m.present.length ? m.present.map((p) => `${p.first} ${p.last}`).join(', ') : 'Aucun pilier présent.'}</td></tr>}
+                      {open && <tr className="meeting-names"><td colSpan={3}>{m.present.length ? <NameColumns names={m.present.map((p) => `${p.first} ${p.last}`)}/> : 'Aucun pilier présent.'}</td></tr>}
                     </Fragment>
                   );
                 })}
