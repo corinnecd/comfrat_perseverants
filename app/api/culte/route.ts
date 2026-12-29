@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   try {
     if (req.headers.get('origin') !== new URL(req.url).origin) return new Response(null, {status: 403});
     const b = (await req.json()) as {token?: unknown; day?: unknown}, {day, open} = culteWindow();
-    if (!open || (b.day !== undefined && b.day !== day)) return json({error: 'La validation du culte est ouverte du dimanche matin au lundi 22 h.'}, 410);
+    if (!open || (b.day !== undefined && b.day !== day)) return json({error: 'La validation du culte est ouverte du dimanche matin au lundi minuit.'}, 410);
     const p = await who(req, b.token);
     if (!p) return json({error: 'Votre fiche n’a pas été retrouvée.'}, 401);
     await saveCulte(p.id, day, true, 'soi', p.first);

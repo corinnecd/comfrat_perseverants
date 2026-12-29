@@ -1,5 +1,5 @@
 import {dateLabel, parisDay} from './dates';
-import {CLOSE_HOUR, utcAtParis} from './meeting-calendar';
+import {utcAtParis} from './meeting-calendar';
 import type {InviteAnswer} from './suivi';
 
 /** Premier dimanche où la présence au culte est demandée. Avant cette date, rien n'est compté. */
@@ -7,13 +7,13 @@ export const CULTE_SINCE = '2027-01-03';
 const shift = (day: string, n: number) => { const d = new Date(day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 /** Dernier dimanche du calendrier (jour compris), avec ou sans Com'Frat. */
 export const lastSunday = (today = parisDay()) => shift(today, -new Date(today + 'T12:00:00Z').getUTCDay());
-/** Validation « Je suis au culte » : du dimanche matin au lundi 22 h, chaque dimanche. */
+/** Validation « Je suis au culte » : du dimanche matin au lundi minuit, chaque dimanche. */
 export function culteWindow(now = new Date()) {
-  const day = lastSunday(parisDay(now)), closes = utcAtParis(shift(day, 1), CLOSE_HOUR);
+  const day = lastSunday(parisDay(now)), closes = utcAtParis(shift(day, 2), 0);
   return {day, open: day >= CULTE_SINCE && now.toISOString() < closes};
 }
 /** Dernier dimanche terminé (validation fermée) : le seul qui peut compter comme une absence. */
-export const closedSunday = (now = new Date()) => { const w = lastSunday(parisDay(now)); return now.toISOString() >= utcAtParis(shift(w, 1), CLOSE_HOUR) ? w : shift(w, -7); };
+export const closedSunday = (now = new Date()) => { const w = lastSunday(parisDay(now)); return now.toISOString() >= utcAtParis(shift(w, 2), 0) ? w : shift(w, -7); };
 export const sundaysBetween = (from: string, to: string) => { const out: string[] = []; for (let d = from; d <= to; d = shift(d, 7)) out.push(d); return out; };
 
 /** Une personne suivie par un pilier (« Suivi par »). `pilier` est null si aucun n'est connu. */

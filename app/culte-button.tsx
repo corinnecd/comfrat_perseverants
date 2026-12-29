@@ -7,7 +7,7 @@ import {dateLabel, parisDay} from './dates';
 type Info = {day: string; open: boolean; comfrat: boolean; first: string | null; done: boolean};
 
 /**
- * « Je suis au culte aujourd'hui » : chaque dimanche, jusqu'au lundi 22 h. Les jours de Com'Frat, le bouton est discret
+ * « Je suis au culte aujourd'hui » : chaque dimanche, jusqu'au lundi minuit. Les jours de Com'Frat, le bouton est discret
  * et réservé à qui ne reste pas à la Com'Frat (la présence à la Com'Frat suffit pour les autres). Cette présence ne donne pas de point.
  */
 export default function CulteButton() {
