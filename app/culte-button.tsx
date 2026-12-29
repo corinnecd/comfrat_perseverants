@@ -2,6 +2,7 @@
 import {useCallback, useEffect, useState} from 'react';
 import {Check, Church} from 'lucide-react';
 import AlreadyRegistered from './already-registered';
+import SelfEdit from './self-edit';
 import {dateLabel, parisDay} from './dates';
 
 type Info = {day: string; open: boolean; comfrat: boolean; first: string | null; done: boolean};
@@ -12,6 +13,7 @@ type Info = {day: string; open: boolean; comfrat: boolean; first: string | null;
  */
 export default function CulteButton() {
   const [info, setInfo] = useState<Info | null>(null), [other, setOther] = useState(false), [name, setName] = useState('');
+  const [used, setUsed] = useState('');
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const load = useCallback(() => {
     if (document.visibilityState === 'hidden') return;
@@ -30,12 +32,12 @@ export default function CulteButton() {
       const r = await fetch('/api/culte', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({token, day: info!.day})});
       const b = (await r.json()) as {first?: string; error?: string};
       if (!r.ok) throw Error(b.error || 'Enregistrement impossible.');
-      setName(b.first || ''); setOther(false);
+      setName(b.first || ''); setUsed(token || ''); setOther(false);
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
 
   const today = info.day === parisDay(), when = dateLabel(info.day, {weekday: 'long', day: 'numeric', month: 'long'});
-  if (name || info.done) return info.comfrat && !name ? null : <p className="culte-done" role="status"><Check size={18}/> <span>{name ? `Merci ${name}, ta` : 'Ta'} présence au culte du {when} est notée.</span></p>;
+  if (name || info.done) return info.comfrat && !name ? null : <><p className="culte-done" role="status"><Check size={18}/> <span>{name ? `Merci ${name}, ta` : 'Ta'} présence au culte du {when} est notée.</span></p><SelfEdit prominent token={used}/></>;
   const find = <AlreadyRegistered openLabel={today && !info.comfrat ? 'Déjà inscrit·e : je suis au culte' : 'Déjà inscrit·e : j’étais au culte'} onFound={(_first, token) => save(token)}/>;
   if (info.comfrat) return (
     <div className="culte-small">

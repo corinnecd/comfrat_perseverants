@@ -13,7 +13,7 @@ const CURRENT_YEAR = new Date().getUTCFullYear();
 const YOUNG_YEARS = Array.from({length: 22}, (_, i) => CURRENT_YEAR - i);
 
 /** « Modifier mes informations » : la personne corrige elle-même sa fiche, sur son propre appareil. */
-export default function SelfEdit({token, onSaved, autoOpen = false}: {token: string; onSaved?: (first: string) => void; autoOpen?: boolean}) {
+export default function SelfEdit({token, onSaved, autoOpen = false, prominent = false}: {prominent?: boolean; token: string; onSaved?: (first: string) => void; autoOpen?: boolean}) {
   const [values, setValues] = useState<Fields | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -68,8 +68,8 @@ export default function SelfEdit({token, onSaved, autoOpen = false}: {token: str
 
   const emailPrompt = askEmail && (
     <form className="registration-form self-edit-verify" onSubmit={verify}>
-      <h2><Pencil size={18}/> Confirmez votre e-mail</h2>
-      <p className="children-intro">{askEmail === 'save' ? 'Par sécurité, confirmez de nouveau votre e-mail pour enregistrer (au-delà de 15 minutes).' : 'Par sécurité, confirmez l’e-mail de votre fiche avant de la modifier. Vous ne le redonnerez pas pendant 15 minutes.'}</p>
+      <h2><Pencil size={18}/> Confirme ton e-mail</h2>
+      <p className="children-intro">{askEmail === 'save' ? 'Par sécurité, confirme de nouveau ton e-mail pour enregistrer (au-delà de 15 minutes).' : 'Par sécurité, confirme l’e-mail de ta fiche avant de la modifier. Tu ne le redonneras pas pendant 15 minutes.'}</p>
       <label>E-mail donné à l’inscription<input required type="email" maxLength={200} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)}/></label>
       {error && <p className="form-error" role="alert">{error}</p>}
       <button className="primary" disabled={busy}><Check size={16}/> {busy ? 'Vérification…' : askEmail === 'save' ? 'Confirmer, puis enregistrer à nouveau' : 'Confirmer'}</button>
@@ -80,9 +80,9 @@ export default function SelfEdit({token, onSaved, autoOpen = false}: {token: str
 
   if (!values) return (
     <div className="self-edit">
-      {saved && <p className="children-notice" role="status"><Check size={16}/> Vos informations ont été mises à jour. Merci !</p>}
+      {saved && <p className="children-notice" role="status"><Check size={16}/> Tes informations ont été mises à jour. Merci !</p>}
       {error && <p className="form-error" role="alert">{error}</p>}
-      <button type="button" className="text-link self-edit-open" disabled={busy} onClick={open}><Pencil size={14}/> {busy ? 'Chargement…' : 'Modifier mes informations'}</button>
+      <button type="button" className={prominent ? 'secondary self-edit-button' : 'text-link self-edit-open'} disabled={busy} onClick={open}><Pencil size={14}/> {busy ? 'Chargement…' : prominent ? 'Modifier ou compléter mes informations' : 'Modifier mes informations'}</button>
     </div>
   );
 
@@ -90,7 +90,7 @@ export default function SelfEdit({token, onSaved, autoOpen = false}: {token: str
     <>{askEmail === 'save' && emailPrompt}
     <form className="registration-form self-edit-form" onSubmit={save}>
       <h2><Pencil size={18}/> Mes informations</h2>
-      <p className="children-intro">Corrigez ce qui a changé. Ces informations restent visibles uniquement par vous et par les responsables.</p>
+      <p className="children-intro">Complète ce qui manque et corrige ce qui a changé. Ces informations restent visibles uniquement par toi et par les responsables.</p>
       {(() => { const requireYear = YOUNG_AGE_RANGES.includes(values.age_range); return (
       <>
       <div className="form-grid">

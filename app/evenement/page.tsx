@@ -1,4 +1,5 @@
 'use client';
+import SelfEdit from '../self-edit';
 import FollowQuickAsk from '../follow-quick-ask';
 import InviterQuickAsk from '../inviter-quick-ask';
 import {hasInviter} from '../data';
@@ -83,13 +84,14 @@ export default function EventCheckin() {
     return () => { live = false; };
   }, []);
 
+  const [doneToken, setDoneToken] = useState('');
   async function confirm(token?: string) {
     setBusy(true); setError('');
     try {
       const r = await fetch('/api/events/checkin', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({e: code, ...(token ? {token} : {})})});
       const b = (await r.json()) as {first?: string; alreadyPresent?: boolean; error?: string};
       if (!r.ok) throw Error(b.error || 'Enregistrement impossible.');
-      setFirst(b.first || first); setAlready(!!b.alreadyPresent); setStep('done');
+      setDoneToken(token || ''); setFirst(b.first || first); setAlready(!!b.alreadyPresent); setStep('done');
     } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
   }
 
@@ -129,18 +131,18 @@ export default function EventCheckin() {
         {step === 'closed' && event && <>
           <span className="event-closed-icon"><Clock size={28}/></span>
           <h1>{event.status === 'upcoming' ? 'Le scan n’est pas encore ouvert' : 'Le scan est fermé'}</h1>
-          <p>{event.status === 'upcoming' ? `Il ouvrira le ${when} à ${hour(event.opensAt)}.` : 'Adressez-vous à l’équipe d’accueil pour enregistrer votre présence.'}</p>
+          <p>{event.status === 'upcoming' ? `Il ouvrira le ${when} à ${hour(event.opensAt)}.` : 'Adresse-toi à l’équipe d’accueil pour enregistrer ta présence.'}</p>
         </>}
 
         {step === 'confirm' && <>
           <h1>Bonjour {first},</h1>
-          <p>Merci d’être là ! Confirmez votre présence à « {event?.name} ».</p>
+          <p>Merci d’être là ! Confirme ta présence à « {event?.name} ».</p>
           <button className="primary confirm-button" disabled={busy} onClick={() => void confirm()}><Check/>{busy ? 'Enregistrement…' : 'CONFIRMER MA PRÉSENCE'}</button>
-          {qr ? <div className="personal-qr"><img src={qr} alt="Votre QR personnel à conserver"/><button type="button" className="secondary" onClick={() => void downloadImage(qr, 'mon-qr-perseverants.png')}><Download size={16}/> Conserver mon QR personnel</button><small>Votre QR personnel peut associer cet appareil à votre fiche.</small></div>
+          {qr ? <div className="personal-qr"><img src={qr} alt="Ton QR personnel à conserver"/><button type="button" className="secondary" onClick={() => void downloadImage(qr, 'mon-qr-perseverants.png')}><Download size={16}/> Conserver mon QR personnel</button><small>Ton QR personnel peut associer cet appareil à ta fiche.</small></div>
           : <button type="button" className="secondary" disabled={qrBusy} onClick={showMyQr}><QrCode size={18}/> {qrBusy ? 'Chargement…' : 'Afficher à nouveau mon QR code'}</button>}
           <button type="button" className="secondary" onClick={() => setStep('scan')}><QrCode size={16}/> Scanner pour aider quelqu’un</button>
-          <small>Si une autre personne a oublié son téléphone, scannez son QR personnel : sa présence sera enregistrée sans modifier votre identité sur cet appareil.</small>
-          <button type="button" className="text-link not-me" onClick={() => void notMe()}>Ce n’est pas vous, {first} ? Changer de personne</button>
+          <small>Si une autre personne a oublié son téléphone, scanne son QR personnel : sa présence sera enregistrée sans modifier ton identité sur cet appareil.</small>
+          <button type="button" className="text-link not-me" onClick={() => void notMe()}>Ce n’est pas toi, {first} ? Changer de personne</button>
         </>}
 
         {step === 'link' && <>
@@ -156,7 +158,7 @@ export default function EventCheckin() {
               ? <button className="secondary" onClick={() => setStep('new')}><UserPlus/> C’est ma première inscription <ArrowRight/></button>
               : <AlreadyRegistered onFound={async (name, tok) => { setFirst(name); await confirm(tok); }} scanner={<Scanner purpose="personal" onToken={(t) => void confirm(t)}/>} onNewRegistration={() => setStep('new')}/>}
             {!first && <a className="text-link edit-info-link" href="/mes-informations"><Pencil size={15}/> Modifier mes informations</a>}
-            {first && (qr ? <div className="personal-qr"><img src={qr} alt="Votre QR personnel à conserver"/><button type="button" className="secondary" onClick={() => void downloadImage(qr, 'mon-qr-perseverants.png')}><Download size={16}/> Conserver mon QR personnel</button><small>Présentez ce QR à l’accueil ou scannez-le à l’ouverture du scan.</small></div>
+            {first && (qr ? <div className="personal-qr"><img src={qr} alt="Ton QR personnel à conserver"/><button type="button" className="secondary" onClick={() => void downloadImage(qr, 'mon-qr-perseverants.png')}><Download size={16}/> Conserver mon QR personnel</button><small>Présente ce QR à l’accueil ou scanne-le à l’ouverture du scan.</small></div>
             : <button type="button" className="secondary" disabled={qrBusy} onClick={showMyQr}><QrCode size={18}/> {qrBusy ? 'Chargement…' : 'Afficher à nouveau mon QR code'}</button>)}
 
           </div>
@@ -183,7 +185,7 @@ export default function EventCheckin() {
             <ServiceField required/>
             <FollowedByField required/>
             {hasInviter(status) && <InvitedByField required/>}
-            <p className="privacy-note"><ShieldCheck size={18}/> Ces informations servent à vous proposer des activités qui vous correspondent le mieux. Vous pouvez demander leur correction ou suppression à votre responsable.</p>
+            <p className="privacy-note"><ShieldCheck size={18}/> Ces informations servent à te proposer des activités qui te correspondent le mieux. Tu peux demander leur correction ou suppression à ton responsable.</p>
             <button className="primary" disabled={busy}>{busy ? 'Enregistrement…' : 'M’inscrire et confirmer ma présence'}<ArrowRight size={17}/></button>
             <button type="button" className="text-link" onClick={() => setStep('link')}>Retour</button>
           </form>
@@ -192,7 +194,8 @@ export default function EventCheckin() {
         {step === 'done' && <>
           <span className="success-check"><Check size={32}/></span>
           <h1>Merci {first} !</h1>
-          <p>{already ? 'Votre présence était déjà enregistrée' : 'Votre présence est enregistrée'} pour « {event?.name} » du {when}.</p>
+          <p>{already ? 'Ta présence était déjà enregistrée' : 'Ta présence est enregistrée'} pour « {event?.name} » du {when}.</p>
+          <SelfEdit prominent token={doneToken} onSaved={setFirst}/>
           <FollowQuickAsk/>
           <InviterQuickAsk/>
           <VehicleQuickAsk/>

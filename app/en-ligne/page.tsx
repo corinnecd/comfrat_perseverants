@@ -1,5 +1,6 @@
 'use client';
 import FollowQuickAsk from '../follow-quick-ask';
+import SelfEdit from '../self-edit';
 import MyPoints from '../my-points';
 import {useCallback, useEffect, useState} from 'react';
 import {ArrowLeft, Check, Clock, Globe, Lock, UserPlus} from 'lucide-react';
@@ -16,6 +17,7 @@ export default function EnLignePage() {
   const [events, setEvents] = useState<OnlineEvent[] | null>(null);
   const [next, setNext] = useState<Next[]>([]);
   const [first, setFirst] = useState<string | null>(null);
+  const [edited, setEdited] = useState(0);
   const [lastToken, setLastToken] = useState<string | undefined>();
   const [busy, setBusy] = useState(''), [error, setError] = useState(''), [done, setDone] = useState<Record<string, string>>({});
 
@@ -38,14 +40,16 @@ export default function EnLignePage() {
       const r = await fetch('/api/en-ligne', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({event: ev.id, token})});
       const b = (await r.json()) as {first?: string; alreadyPresent?: boolean; error?: string};
       if (!r.ok) throw Error(b.error || 'Enregistrement impossible.');
-      setDone((d) => ({...d, [ev.id]: b.alreadyPresent ? `Votre présence était déjà enregistrée, ${b.first} 🙏` : `Merci ${b.first} ! Votre présence est enregistrée 🙏`}));
+      setDone((d) => ({...d, [ev.id]: b.alreadyPresent ? `Ta présence était déjà enregistrée, ${b.first} 🙏` : `Merci ${b.first} ! Ta présence est enregistrée 🙏`}));
       if (b.first) setFirst(b.first);
     } catch (e) { setError((e as Error).message); } finally { setBusy(''); }
   }
   async function notMe() {
     await fetch('/api/checkin/forget', {method: 'POST'}).catch(() => null);
-    setFirst(null); setDone({}); await load();
+    setFirst(null); setDone({}); setLastToken(undefined); await load();
   }
+
+  const isDone = (ev: OnlineEvent) => !!done[ev.id] || ev.alreadyPresent;
 
   return (
     <main className="welcome-page">
@@ -61,9 +65,9 @@ export default function EnLignePage() {
         {events?.map((ev) => (
           <article key={ev.id} className="online-event">
             <h2><Globe size={19}/> {ev.name}</h2>
-            <p className="online-event-meta">{ev.over ? `Rencontre du ${dateLabel(ev.day, {weekday: 'long', day: 'numeric', month: 'long'})} · tu peux encore valider` : 'En ce moment · validation ouverte'} jusqu’à {untilLabel(ev.closesAt)}{ev.audience !== 'tous' && <> · <Lock size={13}/> {ev.audience === 'piliers' ? 'réservée aux piliers' : 'réservée au conseil'}</>}</p>
-            {done[ev.id] || ev.alreadyPresent
-              ? <p className="children-notice" role="status"><Check size={16}/> {done[ev.id] || 'Votre présence est déjà enregistrée 🙏'}</p>
+            <p className="online-event-meta">{ev.over ? `Rencontre du ${dateLabel(ev.day, {weekday: 'long', day: 'numeric', month: 'long'})}` : 'En ce moment'}{!isDone(ev) && `${ev.over ? ' · tu peux encore valider' : ' · validation ouverte'} jusqu’à ${untilLabel(ev.closesAt)}`}{ev.audience !== 'tous' && <> · <Lock size={13}/> {ev.audience === 'piliers' ? 'réservée aux piliers' : 'réservée au conseil'}</>}</p>
+            {isDone(ev)
+              ? <p className="children-notice" role="status"><Check size={16}/> {done[ev.id] || 'Ta présence est déjà enregistrée 🙏'}</p>
               : first
                 ? (ev.allowed === false
                     ? <p className="form-error">{ev.audience === 'piliers' ? 'Cette réunion est réservée aux piliers.' : 'Cette réunion est réservée aux membres du conseil.'}</p>
@@ -75,10 +79,11 @@ export default function EnLignePage() {
           </article>
         ))}
         {error && <p className="form-error" role="alert">{error}</p>}
-        {events && events.length > 0 && !first && !events.some((e) => e.code) && <p className="welcome-hint">Pas encore inscrit·e ? Inscrivez-vous lors de la Com’Frat du dimanche, ou demandez à un responsable de créer votre fiche.</p>}
-        {first && <FollowQuickAsk token={lastToken || undefined} refreshKey={Object.keys(done).join()}/>}
+        {events && events.length > 0 && !first && !events.some((e) => e.code) && <p className="welcome-hint">Pas encore inscrit·e ? Inscris-toi lors de la Com’Frat du dimanche, ou demande à un responsable de créer ta fiche.</p>}
+        {first && events?.some(isDone) && <SelfEdit key={lastToken || first} prominent token={lastToken || ''} onSaved={(name) => { setFirst(name); setEdited((n) => n + 1); }}/>}
+        {first && <FollowQuickAsk token={lastToken || undefined} refreshKey={Object.keys(done).join() + edited}/>}
         {Object.keys(done).length > 0 && <MyPoints token={lastToken} refreshKey={Object.keys(done).join()}/>}
-        {first && <button type="button" className="text-link not-me" onClick={() => void notMe()}>Ce n’est pas vous, {first} ? Changer de personne</button>}
+        {first && <button type="button" className="text-link not-me" onClick={() => void notMe()}>Ce n’est pas toi, {first} ? Changer de personne</button>}
       </section>
     </main>
   );

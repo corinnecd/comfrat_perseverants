@@ -67,28 +67,28 @@ export default function MesInformationsPage() {
 
         {state === 'find' && <>
           <h1>Mes informations</h1>
-          <p>Complétez ou corrigez votre fiche à tout moment, sans scanner votre présence.</p>
+          <p>Complète ou corrige ta fiche à tout moment, sans scanner ta présence.</p>
           <form className="registration-form" onSubmit={find}>
             <label>Prénom<input required maxLength={200} autoComplete="given-name" value={first} onChange={(e) => setFirst(e.target.value)}/></label>
             <label>Nom<input required maxLength={200} autoComplete="family-name" value={last} onChange={(e) => setLast(e.target.value)}/></label>
             <label>E-mail donné à l’inscription<input required type="email" maxLength={200} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)}/></label>
             {error && <p className="form-error" role="alert">{error}</p>}
             <button className="primary" disabled={busy}>{busy ? 'Recherche…' : 'Continuer'} <ArrowRight size={17}/></button>
-            <p className="welcome-hint">Pas encore inscrit·e ? <a href="/rejoindre">Inscrivez-vous en scannant le QR du dimanche</a>.</p>
+            <p className="welcome-hint">Pas encore inscrit·e ? <a href="/rejoindre">Inscris-toi en scannant le QR du dimanche</a>.</p>
           </form>
         </>}
 
         {state === 'edit' && <>
           <h1>{who ? `Bonjour ${who} !` : 'Mes informations'}</h1>
-          <p>Vérifiez et complétez vos informations, puis enregistrez. Aucune présence n’est enregistrée ici.</p>
+          <p>Vérifie et complète tes informations, puis enregistre. Aucune présence n’est enregistrée ici.</p>
           <SelfEdit token={token} autoOpen onSaved={(name) => { setWho(name); setState('saved'); }}/>
           <MyPoints token={token || undefined}/>
-          <button type="button" className="text-link not-me" onClick={() => void notMe()}>Ce n’est pas vous{who ? `, ${who}` : ''} ? Changer de personne</button>
+          <button type="button" className="text-link not-me" onClick={() => void notMe()}>Ce n’est pas toi{who ? `, ${who}` : ''} ? Changer de personne</button>
         </>}
 
         {state === 'saved' && <>
           <h1>Merci {who} !</h1>
-          <p className="children-notice" role="status"><Check size={16}/> Vos informations sont enregistrées.</p>
+          <p className="children-notice" role="status"><Check size={16}/> Tes informations sont enregistrées.</p>
           <EditCatchUp token={token || undefined} onDone={() => setPointsKey((k) => k + 1)}/>
           <div className="my-info-actions">
             <button type="button" className="secondary" onClick={() => setState('edit')}><Pencil size={16}/> Modifier à nouveau</button>

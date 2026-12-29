@@ -26,7 +26,7 @@ export async function GET(req: Request) {
     return json({events: out, first: p?.first || null, next: out.length ? [] : nextRecurring()});
   } catch (e) {
     console.error(e);
-    return json({error: 'Service indisponible. Réessayez.'}, 503);
+    return json({error: 'Service indisponible. Réessaie.'}, 503);
   }
 }
 
@@ -47,7 +47,7 @@ export async function POST(req: Request) {
     const existing = parseCookie(req, 'comfrat_person');
     const token = given || existing;
     const p = token ? await db().prepare("SELECT id,first,token,status FROM people WHERE token=? AND status<>'Enfant'").bind(token).first<{id: string; first: string; token: string; status: string}>() : null;
-    if (!p) return json({error: 'Votre fiche n’a pas été retrouvée.'}, 401);
+    if (!p) return json({error: 'Ta fiche n’a pas été retrouvée.'}, 401);
     if (!(await canAttend(ev.kind, p.id, p.status))) {
       const info = kindInfo(ev.kind)!;
       return json({error: info.audience === 'piliers' ? 'Cette réunion est réservée aux piliers.' : 'Cette réunion est réservée aux membres du conseil.'}, 403);
@@ -57,6 +57,6 @@ export async function POST(req: Request) {
     return json({ok: true, first: p.first, alreadyPresent: !added, name: ev.name}, 200, setCookie ? {'Set-Cookie': personCookie(p.token, req)} : {});
   } catch (e) {
     console.error(e);
-    return json({error: 'Enregistrement impossible. Réessayez.'}, 503);
+    return json({error: 'Enregistrement impossible. Réessaie.'}, 503);
   }
 }
