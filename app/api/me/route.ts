@@ -2,7 +2,7 @@ import {hasInviter} from '../../data';
 import {db, isUniqueViolation} from '../../../db/raw';
 import {parseCookie} from '../../checkin-session';
 import {ensurePersonDetails} from '../../person-details-store';
-import {parsePersonDetails, parseVehicle} from '../../person-details';
+import {parseFollowedBy, parsePersonDetails, parseVehicle} from '../../person-details';
 import {createEditGrant, hasEditGrant} from '../../edit-grant';
 
 export const dynamic = 'force-dynamic';
@@ -28,7 +28,7 @@ export async function GET(req: Request) {
     const person = await me(req, url.searchParams.get('token'));
     if (!person) return json({error: 'Votre fiche n’a pas été retrouvée. Scannez votre QR personnel.'}, 401);
     // Sans confirmation récente de l'e-mail : seulement le prénom (et la réponse « véhiculé·e »).
-    if (url.searchParams.get('full') !== '1') return json({person: {first: person.first, vehicle: person.vehicle, askInviter: hasInviter(person.status) && !(person.inviter || '').trim()}});
+    if (url.searchParams.get('full') !== '1') return json({person: {first: person.first, vehicle: person.vehicle, askInviter: hasInviter(person.status) && !(person.inviter || '').trim(), askFollow: !['Pasteur', 'Enfant'].includes(person.status) && !person.followed_by}});
     if (!(await hasEditGrant(req, person.id))) return json({needsEmail: true, first: person.first}, 403);
     const {status, inviter, first, last, email, phone, city, department, birthday_day, birthday_month, birthday_year, age_range, vehicle, serves, service_department, followed_by} = person;
     return json({person: {status, inviter, first, last, email, phone, city, department, birthday_day, birthday_month, birthday_year, age_range, vehicle, serves, service_department, followed_by}});
@@ -63,6 +63,14 @@ export async function POST(req: Request) {
       const inviter = typeof b.inviter === 'string' ? b.inviter.trim() : '';
       if (!inviter || inviter.length > 200 || !hasInviter(person.status)) return json({error: 'Indiquez le prénom et le nom de la personne.'}, 400);
       await db().prepare("UPDATE people SET inviter=? WHERE id=? AND TRIM(inviter)=''").bind(inviter, person.id).run();
+      return json({ok: true});
+    }
+    // Réponse rapide (« Suivi par ») : complète une fiche vide, ne remplace jamais un pilier déjà indiqué.
+    if (b.action === 'suivi_par') {
+      let followed;
+      try { followed = parseFollowedBy(b.followed_by); } catch (error) { return json({error: (error as Error).message}, 400); }
+      if (!followed) return json({error: 'Choisis la personne qui te suit.'}, 400);
+      await db().prepare("INSERT INTO person_details(person,followed_by) VALUES(?,?) ON CONFLICT(person) DO UPDATE SET followed_by=excluded.followed_by WHERE COALESCE(person_details.followed_by,'')=''").bind(person.id, followed).run();
       return json({ok: true});
     }
     if (!(await hasEditGrant(req, person.id))) return json({error: 'Pour modifier votre fiche, confirmez d’abord votre e-mail.', needsEmail: true}, 403);

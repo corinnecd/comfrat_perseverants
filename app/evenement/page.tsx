@@ -1,4 +1,5 @@
 'use client';
+import FollowQuickAsk from '../follow-quick-ask';
 import InviterQuickAsk from '../inviter-quick-ask';
 import {hasInviter} from '../data';
 import InvitedByField from '../invited-by-field';
@@ -192,6 +193,7 @@ export default function EventCheckin() {
           <span className="success-check"><Check size={32}/></span>
           <h1>Merci {first} !</h1>
           <p>{already ? 'Votre présence était déjà enregistrée' : 'Votre présence est enregistrée'} pour « {event?.name} » du {when}.</p>
+          <FollowQuickAsk/>
           <InviterQuickAsk/>
           <VehicleQuickAsk/>
           <a className="primary" href="/accueil">Retour à l’accueil <ArrowRight size={17}/></a>

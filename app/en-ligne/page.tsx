@@ -1,4 +1,5 @@
 'use client';
+import FollowQuickAsk from '../follow-quick-ask';
 import MyPoints from '../my-points';
 import {useCallback, useEffect, useState} from 'react';
 import {ArrowLeft, Check, Clock, Globe, Lock, UserPlus} from 'lucide-react';
@@ -75,6 +76,7 @@ export default function EnLignePage() {
         ))}
         {error && <p className="form-error" role="alert">{error}</p>}
         {events && events.length > 0 && !first && !events.some((e) => e.code) && <p className="welcome-hint">Pas encore inscrit·e ? Inscrivez-vous lors de la Com’Frat du dimanche, ou demandez à un responsable de créer votre fiche.</p>}
+        {first && <FollowQuickAsk token={lastToken || undefined} refreshKey={Object.keys(done).join()}/>}
         {Object.keys(done).length > 0 && <MyPoints token={lastToken} refreshKey={Object.keys(done).join()}/>}
         {first && <button type="button" className="text-link not-me" onClick={() => void notMe()}>Ce n’est pas vous, {first} ? Changer de personne</button>}
       </section>
