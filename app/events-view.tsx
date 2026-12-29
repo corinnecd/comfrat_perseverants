@@ -3,7 +3,7 @@ import {untilLabel} from './dates';
 import {hasInviter} from './data';
 import {invitedText} from './invited-by-field';
 import {byFirstName} from './name-order';
-import {useCallback, useEffect, useState} from 'react';
+import {Fragment, useCallback, useEffect, useState} from 'react';
 import {personFollow, followText} from './followed-by-field';
 import {CalendarPlus, Check, ChevronDown, ChevronUp, Clock, Maximize2, Pencil, Play, Search, Square, Trash2, X} from 'lucide-react';
 import {dateLabel} from './dates';
@@ -37,7 +37,7 @@ function nextSunday() {
  * Événements ponctuels (culte du matin, service, rencontre spéciale) : chacun a son QR et sa liste de présents.
  * Ces présences ne comptent pas dans les statistiques de la Com'Frat.
  */
-export default function EventsView({people}: {people: Person[]}) {
+export default function EventsView({people, focusId = ''}: {people: Person[]; focusId?: string}) {
   const pilierNames = new Map(people.filter((p) => p.status === 'Pilier').map((p) => [p.id, `${p.first} ${p.last}`] as [string, string]));
   const peopleById = new Map(people.map((p) => [p.id, p]));
   const followOf = (id: string) => { const p = peopleById.get(id); return p ? personFollow(p, pilierNames) : ''; };
@@ -55,12 +55,17 @@ export default function EventsView({people}: {people: Person[]}) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [showPast, setShowPast] = useState(false);
+  const [pastName, setPastName] = useState('');
+  const [openMonths, setOpenMonths] = useState<Record<string, boolean>>({});
+  const [rowId, setRowId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const r = await fetch('/api/events', {cache: 'no-store'});
     const b = (await r.json()) as {events?: EventItem[]; error?: string};
     if (!r.ok) throw Error(b.error || 'Événements indisponibles.');
     setEvents(b.events || []);
+    return b.events || [];
   }, []);
   const loadAttendees = useCallback(async (id: string) => {
     const r = await fetch('/api/events?id=' + encodeURIComponent(id), {cache: 'no-store'});
@@ -71,9 +76,18 @@ export default function EventsView({people}: {people: Person[]}) {
 
   useEffect(() => {
     let live = true;
-    load().catch((e) => { if (live) setError((e as Error).message); }).finally(() => { if (live) setLoading(false); });
-    return () => { live = false; };
-  }, [load]);
+    load().then((list) => {
+      // Arrivée depuis « Voir les présents » : l'événement demandé est déplié avec sa liste.
+      const ev = live && focusId ? list.find((e) => e.id === focusId) : undefined;
+      if (!ev) return;
+      if (ev.status === 'closed') { setShowPast(true); setOpenMonths({[ev.day.slice(0, 7)]: true}); setRowId(ev.id); }
+      setOpenId(ev.id);
+      return loadAttendees(ev.id);
+    }).catch((e) => { if (live) setError((e as Error).message); }).finally(() => { if (live) setLoading(false); });
+    // Un événement qui se termine se replie tout seul, sans recharger la page.
+    const timer = setInterval(() => { if (document.visibilityState !== 'hidden') void load().catch(() => {}); }, 60000);
+    return () => { live = false; clearInterval(timer); };
+  }, [load, loadAttendees, focusId]);
 
   async function post(body: Record<string, unknown>, success?: string) {
     setBusy(true); setError(''); setMessage('');
@@ -126,37 +140,15 @@ export default function EventsView({people}: {people: Person[]}) {
     ? people.filter((p) => terms.every((t) => normalize(p.first + ' ' + p.last).includes(t))).slice(0, 6)
     : [];
 
-  return (
-    <section className="card events-card">
-      <div className="card-heading">
-        <div><h2><CalendarPlus size={18}/> Événements</h2><p>Culte du matin, service, rencontre spéciale : chaque événement a son propre QR et sa liste de présents, à part de la Com’Frat.</p></div>
-        <button className="primary" onClick={() => { if (showForm) { cancelForm(); } else { setEditingId(null); setForm(emptyForm); setShowForm(true); } }}><CalendarPlus size={16}/> Nouvel événement</button>
-      </div>
+  // En cours et à venir : affichés en entier. Terminés : repliés, rangés par mois.
+  const current = events.filter((e) => e.status !== 'closed').sort((a, b) => (a.status === b.status ? a.opens_at.localeCompare(b.opens_at) : a.status === 'open' ? -1 : 1));
+  const past = events.filter((e) => e.status === 'closed');
+  const pastNames = [...new Set(past.map((e) => e.name))].sort((a, b) => a.localeCompare(b, 'fr'));
+  const byMonth = new Map<string, EventItem[]>();
+  for (const e of past) if (!pastName || e.name === pastName) byMonth.set(e.day.slice(0, 7), [...(byMonth.get(e.day.slice(0, 7)) || []), e]);
+  const months = [...byMonth];
 
-      {showForm && (
-        <form className="event-form" onSubmit={create}>
-          {editingId && <p className="children-intro"><Pencil size={14}/> Modification de l’événement</p>}
-          <label className="event-kind-field">Type de rencontre<select value={form.kind} onChange={(e) => { const k = e.target.value; const preset: Record<string, [string, string, string]> = {reunion_piliers: ['Réunion des piliers', '20:00', '22:30'], reunion_conseil: ['Réunion du conseil', '20:00', '22:30']}; setForm(preset[k] && !editingId ? {...form, kind: k, name: preset[k][0], opens: preset[k][1], closes: preset[k][2]} : {...form, kind: k}); }}>{EVENT_KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-          {form.kind && <p className="event-kind-note">En ligne : les participants valident leur présence avec le lien <strong>comfratperseverants.vercel.app/en-ligne</strong> pendant le créneau ci-dessous.{form.kind === 'reunion_piliers' ? ' Réservé aux piliers (et pasteurs).' : form.kind === 'reunion_conseil' ? ' Réservé aux membres du conseil (cochés dans leur fiche) et aux pasteurs.' : ''}</p>}
-          <label>Nom de l’événement<input required maxLength={120} value={form.name} onChange={(e) => setForm({...form, name: e.target.value})}/></label>
-          <label>Date<input type="date" required value={form.day} onChange={(e) => setForm({...form, day: e.target.value})}/></label>
-          <label>Ouverture du scan<input type="time" required value={form.opens} onChange={(e) => setForm({...form, opens: e.target.value})}/></label>
-          <label>Fermeture du scan<input type="time" required value={form.closes} onChange={(e) => setForm({...form, closes: e.target.value})}/></label>
-          <div className="event-form-actions">
-            <button className="primary" disabled={busy}><Check size={16}/> {editingId ? 'Enregistrer les modifications' : 'Créer l’événement'}</button>
-            <button type="button" className="secondary" onClick={cancelForm}>Annuler</button>
-          </div>
-        </form>
-      )}
-
-      {message && <p className="children-notice event-message" role="status"><Check size={16}/> {message}</p>}
-      {error && <p className="form-error event-message" role="alert">{error}</p>}
-
-      {loading ? <p className="empty">Chargement…</p> : events.length === 0 ? (
-        <div className="empty"><CalendarPlus size={28}/><h3>Aucun événement pour le moment</h3><p>Créez-en un pour le culte du matin ou un service : il aura son propre QR.</p></div>
-      ) : (
-        <ul className="event-list">
-          {events.map((ev) => (
+  const card = (ev: EventItem) => (
             <li key={ev.id} className={'event-item ' + ev.status}>
               <div className="event-item-head">
                 <div>
@@ -207,8 +199,72 @@ export default function EventsView({people}: {people: Person[]}) {
                 </div>
               )}
             </li>
-          ))}
-        </ul>
+  );
+
+  return (
+    <section className="card events-card">
+      <div className="card-heading">
+        <div><h2><CalendarPlus size={18}/> Événements</h2><p>Culte du matin, service, rencontre spéciale : chaque événement a son propre QR et sa liste de présents, à part de la Com’Frat.</p></div>
+        <button className="primary" onClick={() => { if (showForm) { cancelForm(); } else { setEditingId(null); setForm(emptyForm); setShowForm(true); } }}><CalendarPlus size={16}/> Nouvel événement</button>
+      </div>
+
+      {showForm && (
+        <form className="event-form" onSubmit={create}>
+          {editingId && <p className="children-intro"><Pencil size={14}/> Modification de l’événement</p>}
+          <label className="event-kind-field">Type de rencontre<select value={form.kind} onChange={(e) => { const k = e.target.value; const preset: Record<string, [string, string, string]> = {reunion_piliers: ['Réunion des piliers', '20:00', '22:30'], reunion_conseil: ['Réunion du conseil', '20:00', '22:30']}; setForm(preset[k] && !editingId ? {...form, kind: k, name: preset[k][0], opens: preset[k][1], closes: preset[k][2]} : {...form, kind: k}); }}>{EVENT_KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+          {form.kind && <p className="event-kind-note">En ligne : les participants valident leur présence avec le lien <strong>comfratperseverants.vercel.app/en-ligne</strong> pendant le créneau ci-dessous.{form.kind === 'reunion_piliers' ? ' Réservé aux piliers (et pasteurs).' : form.kind === 'reunion_conseil' ? ' Réservé aux membres du conseil (cochés dans leur fiche) et aux pasteurs.' : ''}</p>}
+          <label>Nom de l’événement<input required maxLength={120} value={form.name} onChange={(e) => setForm({...form, name: e.target.value})}/></label>
+          <label>Date<input type="date" required value={form.day} onChange={(e) => setForm({...form, day: e.target.value})}/></label>
+          <label>Ouverture du scan<input type="time" required value={form.opens} onChange={(e) => setForm({...form, opens: e.target.value})}/></label>
+          <label>Fermeture du scan<input type="time" required value={form.closes} onChange={(e) => setForm({...form, closes: e.target.value})}/></label>
+          <div className="event-form-actions">
+            <button className="primary" disabled={busy}><Check size={16}/> {editingId ? 'Enregistrer les modifications' : 'Créer l’événement'}</button>
+            <button type="button" className="secondary" onClick={cancelForm}>Annuler</button>
+          </div>
+        </form>
+      )}
+
+      {message && <p className="children-notice event-message" role="status"><Check size={16}/> {message}</p>}
+      {error && <p className="form-error event-message" role="alert">{error}</p>}
+
+      {loading ? <p className="empty">Chargement…</p> : events.length === 0 ? (
+        <div className="empty"><CalendarPlus size={28}/><h3>Aucun événement pour le moment</h3><p>Créez-en un pour le culte du matin ou un service : il aura son propre QR.</p></div>
+      ) : (
+        <>
+          {current.length > 0
+            ? <ul className="event-list">{current.map(card)}</ul>
+            : <p className="event-none"><Clock size={18}/> Aucun événement en cours ou à venir.</p>}
+          {past.length > 0 && (
+            <div className={'events-past' + (showPast ? ' open' : '')}>
+              <button type="button" className="events-past-toggle" aria-expanded={showPast} onClick={() => setShowPast((x) => !x)}>
+                <span><strong>Événements passés ({past.length})</strong><small>Le dernier : {past[0].name}, {dateLabel(past[0].day, {day: 'numeric', month: 'long'})} · {past[0].present} présent{past[0].present > 1 ? 's' : ''}</small></span>
+                {showPast ? <ChevronUp size={20}/> : <ChevronDown size={20}/>}
+              </button>
+              {showPast && <div className="events-past-body">
+                {pastNames.length > 1 && <label className="events-past-filter">Afficher<select value={pastName} onChange={(e) => setPastName(e.target.value)}><option value="">Tous les événements</option>{pastNames.map((n) => <option key={n} value={n}>{n}</option>)}</select></label>}
+                {months.map(([month, list], i) => {
+                  const open = openMonths[month] ?? i === 0;
+                  return (
+                    <div key={month} className="events-month">
+                      <button type="button" className="events-month-toggle" aria-expanded={open} onClick={() => setOpenMonths((m) => ({...m, [month]: !open}))}>
+                        <span>{dateLabel(month + '-01', {month: 'long', year: 'numeric'}).replace(/^./, (c) => c.toUpperCase())} <small>{list.length} événement{list.length > 1 ? 's' : ''}</small></span>{open ? <ChevronUp size={18}/> : <ChevronDown size={18}/>}
+                      </button>
+                      {open && <ul className="event-list">{list.map((ev) => (
+                        <Fragment key={ev.id}>
+                          <li className="event-row"><button type="button" aria-expanded={rowId === ev.id} onClick={() => setRowId(rowId === ev.id ? null : ev.id)}>
+                            <span><strong>{ev.name}</strong><small>{dateLabel(ev.day, {weekday: 'long', day: 'numeric', month: 'long'})}{ev.present > 0 && ` · dont ${ev.piliers} pilier${ev.piliers > 1 ? 's' : ''}`}</small></span>
+                            <b>{ev.present}<small>présent{ev.present > 1 ? 's' : ''}</small></b>{rowId === ev.id ? <ChevronUp size={18}/> : <ChevronDown size={18}/>}
+                          </button></li>
+                          {rowId === ev.id && card(ev)}
+                        </Fragment>
+                      ))}</ul>}
+                    </div>
+                  );
+                })}
+              </div>}
+            </div>
+          )}
+        </>
       )}
     </section>
   );

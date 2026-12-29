@@ -22,7 +22,7 @@ export default function PresenceTotal({n, title, day, piliers, online = false, o
 type OnlineEvent = {id: string; name: string; day: string; attendees: string[]};
 
 /** Vue d'ensemble : dernière Com'Frat et dernière rencontre en ligne, côte à côte. Le total en ligne se met à jour chaque minute. */
-export function PresenceHighlights({comfrat, people, today, onComfrat, onOnline}: {comfrat: {day: string; n: number; piliers: number} | null; people: Person[]; today: string; onComfrat: () => void; onOnline: () => void}) {
+export function PresenceHighlights({comfrat, people, today, onComfrat, onOnline}: {comfrat: {day: string; n: number; piliers: number} | null; people: Person[]; today: string; onComfrat: () => void; onOnline: (id: string) => void}) {
   const [last, setLast] = useState<OnlineEvent | null>(null);
   useEffect(() => {
     let live = true;
@@ -41,7 +41,7 @@ export function PresenceHighlights({comfrat, people, today, onComfrat, onOnline}
   return (
     <section className="presence-highlights" aria-label="Dernières présences">
       {comfrat && <PresenceTotal n={comfrat.n} title="Com’Frat du dimanche" day={comfrat.day} piliers={comfrat.piliers} onClick={onComfrat} cta="Voir les présents"/>}
-      {last && <PresenceTotal online n={last.attendees.length} title={last.name} day={last.day} piliers={last.attendees.filter((id) => isPilier.has(id)).length} onClick={onOnline} cta="Voir les présents"/>}
+      {last && <PresenceTotal online n={last.attendees.length} title={last.name} day={last.day} piliers={last.attendees.filter((id) => isPilier.has(id)).length} onClick={() => onOnline(last.id)} cta="Voir les présents"/>}
     </section>
   );
 }
