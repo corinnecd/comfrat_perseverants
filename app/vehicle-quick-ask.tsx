@@ -1,4 +1,5 @@
 'use client';
+import {INFO_CHANGED} from './missing-info';
 import {useEffect, useState} from 'react';
 import {Car, Check} from 'lucide-react';
 
@@ -27,7 +28,7 @@ export default function VehicleQuickAsk({token}: {token?: string}) {
       const r = await fetch('/api/me', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({token, action: 'vehicle', vehicle})});
       const b = (await r.json()) as {error?: string};
       if (!r.ok) throw Error(b.error || 'Enregistrement impossible.');
-      setDone(true);
+      setDone(true); window.dispatchEvent(new Event(INFO_CHANGED));
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
 

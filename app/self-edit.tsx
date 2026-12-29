@@ -1,5 +1,6 @@
 'use client';
 import {hasInviter} from './data';
+import {INFO_CHANGED, missingSentence} from './missing-info';
 import InvitedByField from './invited-by-field';
 import {useEffect, useState} from 'react';
 import VehicleField from './vehicle-field';
@@ -21,6 +22,17 @@ export default function SelfEdit({token, onSaved, autoOpen = false, prominent = 
   // Confirmation de l'e-mail (redemandée après 15 minutes) : action à reprendre une fois confirmé.
   const [askEmail, setAskEmail] = useState<null | 'open' | 'save'>(null);
   const [email, setEmail] = useState('');
+
+  // Bouton affiché après une validation : il indique ce qui manque encore sur la fiche.
+  const [missing, setMissing] = useState<string[]>([]);
+  useEffect(() => {
+    if (!prominent) return;
+    let live = true;
+    const read = () => { fetch('/api/me' + (token ? '?token=' + encodeURIComponent(token) : ''), {cache: 'no-store'}).then((r) => (r.ok ? r.json() : null)).then((b) => { if (live) setMissing(b?.person?.missing || []); }).catch(() => {}); };
+    read();
+    window.addEventListener(INFO_CHANGED, read);
+    return () => { live = false; window.removeEventListener(INFO_CHANGED, read); };
+  }, [prominent, token]);
 
   async function open() {
     setBusy(true); setError(''); setSaved(false);
@@ -59,7 +71,7 @@ export default function SelfEdit({token, onSaved, autoOpen = false, prominent = 
       const b = (await r.json()) as {error?: string; needsEmail?: boolean};
       if (b.needsEmail) { setAskEmail('save'); return; }
       if (!r.ok) throw Error(b.error || 'Enregistrement impossible.');
-      setSaved(true); setValues(null); onSaved?.(values.first);
+      setSaved(true); setValues(null); window.dispatchEvent(new Event(INFO_CHANGED)); onSaved?.(values.first);
     } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
   }
 
@@ -82,6 +94,7 @@ export default function SelfEdit({token, onSaved, autoOpen = false, prominent = 
     <div className="self-edit">
       {saved && <p className="children-notice" role="status"><Check size={16}/> Tes informations ont été mises à jour. Merci !</p>}
       {error && <p className="form-error" role="alert">{error}</p>}
+      {prominent && missing.length > 0 && <p className="self-edit-missing"><strong>Ta fiche n’est pas complète.</strong> {missingSentence(missing)}</p>}
       <button type="button" className={prominent ? 'secondary self-edit-button' : 'text-link self-edit-open'} disabled={busy} onClick={open}><Pencil size={14}/> {busy ? 'Chargement…' : prominent ? 'Modifier ou compléter mes informations' : 'Modifier mes informations'}</button>
     </div>
   );

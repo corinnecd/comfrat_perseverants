@@ -1,4 +1,5 @@
 import {hasInviter} from '../../data';
+import {missingInfo} from '../../missing-info';
 import {db, isUniqueViolation} from '../../../db/raw';
 import {parseCookie} from '../../checkin-session';
 import {ensurePersonDetails} from '../../person-details-store';
@@ -27,8 +28,8 @@ export async function GET(req: Request) {
     const url = new URL(req.url);
     const person = await me(req, url.searchParams.get('token'));
     if (!person) return json({error: 'Ta fiche n’a pas été retrouvée. Scanne ton QR personnel.'}, 401);
-    // Sans confirmation récente de l'e-mail : seulement le prénom (et la réponse « véhiculé·e »).
-    if (url.searchParams.get('full') !== '1') return json({person: {first: person.first, vehicle: person.vehicle, askInviter: hasInviter(person.status) && !(person.inviter || '').trim(), askFollow: !['Pasteur', 'Enfant'].includes(person.status) && !person.followed_by}});
+    // Sans confirmation récente de l'e-mail : seulement le prénom, la réponse « véhiculé·e » et les rubriques encore vides (sans leur contenu).
+    if (url.searchParams.get('full') !== '1') return json({person: {first: person.first, missing: missingInfo(person), vehicle: person.vehicle, askInviter: hasInviter(person.status) && !(person.inviter || '').trim(), askFollow: !['Pasteur', 'Enfant'].includes(person.status) && !person.followed_by}});
     if (!(await hasEditGrant(req, person.id))) return json({needsEmail: true, first: person.first}, 403);
     const {status, inviter, first, last, email, phone, city, department, birthday_day, birthday_month, birthday_year, age_range, vehicle, serves, service_department, followed_by} = person;
     return json({person: {status, inviter, first, last, email, phone, city, department, birthday_day, birthday_month, birthday_year, age_range, vehicle, serves, service_department, followed_by}});

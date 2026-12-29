@@ -1,4 +1,5 @@
 'use client';
+import {INFO_CHANGED} from './missing-info';
 import {useEffect, useState} from 'react';
 import {Check, UserRoundCheck} from 'lucide-react';
 import FollowedByField from './followed-by-field';
@@ -30,7 +31,7 @@ export default function FollowQuickAsk({token, refreshKey = ''}: {token?: string
       const r = await fetch('/api/me', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({token, action: 'suivi_par', followed_by: value})});
       const b = (await r.json()) as {error?: string};
       if (!r.ok) throw Error(b.error || 'Enregistrement impossible.');
-      setDone(true);
+      setDone(true); window.dispatchEvent(new Event(INFO_CHANGED));
     } catch (x) { setError((x as Error).message); } finally { setBusy(false); }
   }
 

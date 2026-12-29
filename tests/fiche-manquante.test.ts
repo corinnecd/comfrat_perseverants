@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {missingInfo, missingSentence} from '../app/missing-info';
+const full = {status: 'Membre', email: 'a@x.fr', phone: '06', city: 'Paris', department: '75011', birthday_day: 1, birthday_month: 2, age_range: '31 à 40 ans', vehicle: 'non', serves: 'non', followed_by: 'aucun', inviter: ''};
+assert.deepEqual(missingInfo(full), []);
+assert.deepEqual(missingInfo({...full, serves: null, birthday_month: null}), ['ton anniversaire', 'ton service']);
+assert.deepEqual(missingInfo({...full, status: 'NA'}), ['la personne qui t’a invité·e']);
+assert.deepEqual(missingInfo({...full, status: 'Pasteur', followed_by: null}), []);
+assert.equal(missingSentence(['ton service']), 'Il manque ton service.');
+assert.equal(missingSentence(['ta ville', 'ton anniversaire', 'ton service']), 'Il manque ta ville, ton anniversaire et ton service.');
+console.log('fiche manquante OK');
