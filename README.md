@@ -6,6 +6,7 @@ Application mobile-first de gestion des présences et d’accueil de la Com’Fr
 
 - Inscription des membres, nouveaux, NA, NC, invités et enfants, avec « Véhiculé(e) » (oui / non), « Dans quel département sers-tu ? » (service à l’église) et le code postal, modifiables par la personne et par les responsables.
 - Présence par QR du dimanche (ouvert du samedi 18 h au lundi 22 h), QR personnel ou saisie par l’équipe.
+- Présence au culte par scan, chaque dimanche de 8 h au lundi minuit : bouton « Enregistrer ma présence au culte » à l’accueil, QR du culte sur `/culte/qr` (un nouveau QR chaque dimanche, affichable à l’avance). Ne compte pas dans les points.
 - Espace responsables : fiches, historique, statistiques, récap, personnes à recontacter, anniversaires, effectif adulte et taux de présence.
 - Espace accueil (bénévoles) : présences, ajout d’enfants, demandes de correction, sans accès aux données personnelles.
 - Prières et témoignages protégés par leur propre code, exportables (copie, e-mail, WhatsApp, PDF).

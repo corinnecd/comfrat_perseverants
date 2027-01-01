@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
-import {closedSunday, culteWindow, isMissing, lastSunday, missingText, sundaysBetween, type GroupMember} from '../app/groupe-text';
+import {closedSunday, culteQrDay, culteWindow, isMissing, lastSunday, missingText, sundaysBetween, type GroupMember} from '../app/groupe-text';
 import {planAbsences, planReminders} from '../app/suivi-rappels';
 const at = (s: string) => new Date(s);
 assert.equal(lastSunday('2027-01-03'), '2027-01-03'); assert.equal(lastSunday('2027-01-09'), '2027-01-03');
 assert.equal(culteWindow(at('2026-12-27T12:00:00Z')).open, false);
-assert.deepEqual(culteWindow(at('2027-01-02T23:30:00Z')), {day: '2027-01-03', open: true});
+// Ouverture à 8 h (heure de Paris), été comme hiver.
+assert.deepEqual(culteWindow(at('2027-01-03T06:59:59Z')), {day: '2027-01-03', opensAt: '2027-01-03T07:00:00.000Z', open: false, soon: true});
+assert.equal(culteWindow(at('2027-01-03T07:00:00Z')).open, true); assert.equal(culteWindow(at('2027-01-03T07:00:00Z')).soon, false);
+assert.equal(culteWindow(at('2027-07-04T05:59:00Z')).open, false); assert.equal(culteWindow(at('2027-07-04T06:00:00Z')).open, true);
+assert.equal(culteWindow(at('2027-03-28T06:00:00Z')).open, true, 'jour du passage à l’heure d’été');
+assert.equal(culteQrDay(at('2027-01-01T12:00:00Z')), '2027-01-03'); assert.equal(culteQrDay(at('2027-01-04T12:00:00Z')), '2027-01-03'); assert.equal(culteQrDay(at('2027-01-05T12:00:00Z')), '2027-01-10');
 assert.equal(culteWindow(at('2027-01-04T22:59:00Z')).open, true); assert.equal(culteWindow(at('2027-01-04T23:00:00Z')).open, false);
 assert.equal(closedSunday(at('2027-01-04T12:00:00Z')), '2026-12-27'); assert.equal(closedSunday(at('2027-01-04T23:00:00Z')), '2027-01-03');
 assert.deepEqual(sundaysBetween('2027-01-03', '2027-01-17'), ['2027-01-03', '2027-01-10', '2027-01-17']); assert.deepEqual(sundaysBetween('2027-01-03', '2026-12-27'), []);
