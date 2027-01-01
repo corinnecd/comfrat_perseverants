@@ -1,7 +1,6 @@
 import {db} from '../../../db/raw';
 import {getOrCreateActiveSession} from '../../checkin-session';
-import {addChild, ensureChildren} from '../../children-store';
-import {ensurePersonDetails} from '../../person-details-store';
+import {addChild} from '../../children-store';
 
 export const dynamic = 'force-dynamic';
 const json = (data: unknown, status = 200) => Response.json(data, {status, headers: {'Cache-Control': 'no-store'}});
@@ -34,8 +33,6 @@ async function markPresent(childId: string, day: string) {
 
 export async function GET(req: Request) {
   try {
-    await ensurePersonDetails();
-    await ensureChildren();
     const parent = await parentFrom(new URL(req.url).searchParams.get('token'));
     if (!parent) return json({error: 'Votre fiche n’a pas été retrouvée.'}, 401);
     const day = await meetingDay();
@@ -49,8 +46,6 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     if (req.headers.get('origin') !== new URL(req.url).origin) return new Response(null, {status: 403});
-    await ensurePersonDetails();
-    await ensureChildren();
     const b = (await req.json()) as Record<string, unknown>;
     const parent = await parentFrom(b.token);
     if (!parent) return json({error: 'Votre fiche n’a pas été retrouvée.'}, 401);

@@ -2,7 +2,6 @@ import {hasInviter} from '../../data';
 import {missingInfo} from '../../missing-info';
 import {db, isUniqueViolation} from '../../../db/raw';
 import {parseCookie} from '../../checkin-session';
-import {ensurePersonDetails} from '../../person-details-store';
 import {parseFollowedBy, parsePersonDetails, parseVehicle} from '../../person-details';
 import {createEditGrant, hasEditGrant} from '../../edit-grant';
 
@@ -19,7 +18,6 @@ type Me = {id: string; first: string; last: string; email: string; phone: string
 async function me(req: Request, token?: unknown): Promise<Me | null> {
   const t = typeof token === 'string' && token ? token : parseCookie(req, 'comfrat_person');
   if (!t || t.length > 200) return null;
-  await ensurePersonDetails();
   return db().prepare("SELECT p.id,p.first,p.last,p.email,p.phone,p.city,p.department,p.status,p.inviter,pd.birthday_day,pd.birthday_month,pd.birthday_year,pd.age_range,pd.vehicle,pd.serves,pd.service_department,pd.followed_by FROM people p LEFT JOIN person_details pd ON pd.person=p.id WHERE p.token=? AND p.status<>'Enfant'").bind(t).first<Me>();
 }
 

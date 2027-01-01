@@ -1,24 +1,11 @@
 import {db, isUniqueViolation} from '../db/raw';
 import {CHILD_AGE_RANGES, parsePersonDetails} from './person-details';
 import {CHILD_STATUS} from './data';
-import {ensurePersonDetails} from './person-details-store';
 
 /**
  * Lien parent → enfant. Un enfant est une fiche `people` au statut « Enfant ».
- * Un même enfant peut être rattaché à plusieurs parents (couple parental) : clé primaire composite (child, parent).
+ * Un même enfant peut être rattaché à plusieurs parents (couple parental) : clé primaire composite (child, parent), voir db/schema.ts.
  */
-let ready: Promise<void> | null = null;
-export async function ensureChildren() {
-  if (!ready) ready = (async () => {
-    const d = db();
-    await d.prepare('CREATE TABLE IF NOT EXISTS person_parents (child TEXT NOT NULL REFERENCES people(id), parent TEXT NOT NULL REFERENCES people(id), created TEXT NOT NULL, PRIMARY KEY (child, parent))').run();
-    await d.prepare('CREATE INDEX IF NOT EXISTS person_parents_parent ON person_parents (parent)').run();
-    // Migration douce : si une base existante a encore une PK sur (child) seul, on bascule vers (child, parent).
-    await d.prepare("DO $$ DECLARE pk_name TEXT; pk_cols INTEGER; BEGIN SELECT tc.constraint_name,(SELECT COUNT(*) FROM information_schema.key_column_usage k WHERE k.constraint_name=tc.constraint_name AND k.table_schema=tc.table_schema AND k.table_name=tc.table_name) INTO pk_name,pk_cols FROM information_schema.table_constraints tc WHERE tc.table_name='person_parents' AND tc.constraint_type='PRIMARY KEY'; IF pk_name IS NOT NULL AND pk_cols=1 THEN EXECUTE format('ALTER TABLE person_parents DROP CONSTRAINT %I', pk_name); ALTER TABLE person_parents ADD PRIMARY KEY (child, parent); END IF; END$$").run();
-  })().catch((error) => { ready = null; throw error; });
-  await ready;
-}
-
 export type ParentRef = {id: string; email: string; city: string; department: string};
 
 /**
@@ -26,8 +13,6 @@ export type ParentRef = {id: string; email: string; city: string; department: st
  * Utilisé par le parent (via son QR personnel) et par l'équipe d'accueil.
  */
 export async function addChild(parent: ParentRef, b: Record<string, unknown>, day: string | null, mode = 'Parent'): Promise<{childId: string} | {error: string; status: number}> {
-  await ensurePersonDetails();
-  await ensureChildren();
   for (const key of ['first', 'last']) if (typeof b[key] !== 'string' || !(b[key] as string).trim() || (b[key] as string).length > 200) return {error: 'Indiquez le prénom et le nom de l’enfant.', status: 400};
   if (b.consent !== true) return {error: 'Merci de confirmer l’accord du parent ou responsable légal.', status: 400};
   const phone = typeof b.phone === 'string' ? b.phone.trim() : '';

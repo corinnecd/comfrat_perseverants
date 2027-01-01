@@ -1,5 +1,5 @@
 /**
- * Schéma complet de la base Neon, créé automatiquement au premier accès (voir db/raw.ts).
+ * Schéma complet de la base Neon, créé automatiquement, et relancé seulement quand ce fichier change (voir db/raw.ts).
  * Toutes les instructions sont « IF NOT EXISTS » : elles ne modifient jamais des tables ou des données existantes.
  * Source de référence : les fichiers db/neon/000X_*.sql (à garder synchronisés).
  */

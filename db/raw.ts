@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 import { appEnv } from '../app/env';
 import { SCHEMA } from './schema';
@@ -28,19 +29,43 @@ export type Db = {
 
 let cached: { url: string; adapter: Db } | null = null;
 
+/** Empreinte du schéma : elle change toute seule dès qu'une instruction de SCHEMA est ajoutée ou modifiée. */
+const SCHEMA_VERSION = createHash('sha256').update(SCHEMA.join(';')).digest('hex').slice(0, 16);
+const SCHEMA_LOCK = 20270103;
+
+/** Vrai si la base est déjà à jour : une simple lecture, qui ne bloque personne. */
+async function schemaIsCurrent(sql: Sql) {
+  try {
+    const { rows } = await sql.query("SELECT value FROM settings WHERE key='schema_version'");
+    return (rows[0] as { value?: string } | undefined)?.value === SCHEMA_VERSION;
+  } catch (error) {
+    if ((error as { code?: string })?.code === '42P01') return false; // base neuve : la table n'existe pas encore
+    throw error;
+  }
+}
+
 /**
- * Crée les tables manquantes au premier accès (instructions « IF NOT EXISTS », sans effet sur l'existant).
- * Une seule fois par instance du serveur ; en cas d'échec, on réessaiera à la requête suivante.
+ * Crée les tables et colonnes manquantes, seulement quand le schéma a changé (instructions « IF NOT EXISTS », sans effet sur l'existant).
+ * Les ALTER TABLE et CREATE INDEX verrouillent les tables même quand il n'y a rien à faire : les relancer à chaque réveil
+ * du serveur provoquait des blocages entre serveurs (« deadlock detected »). Le verrou les fait passer un par un.
  */
 function schemaReady(sql: Sql) {
   if (!schemaPromise) {
     schemaPromise = (async () => {
-      try {
-        await sql.transaction(SCHEMA.map((q) => sql.query(q)));
-      } catch (error) {
-        // Deux instances qui créent les mêmes tables en même temps : la seconde peut échouer, on vérifie une fois de plus.
-        await new Promise((r) => setTimeout(r, 300));
-        await sql.transaction(SCHEMA.map((q) => sql.query(q))).catch(() => { throw error; });
+      for (let attempt = 1; ; attempt++) {
+        if (await schemaIsCurrent(sql)) return;
+        try {
+          await sql.transaction([
+            sql.query('SELECT pg_advisory_xact_lock($1)', [SCHEMA_LOCK]),
+            ...SCHEMA.map((q) => sql.query(q)),
+            sql.query("INSERT INTO settings(key,value) VALUES('schema_version',$1) ON CONFLICT(key) DO UPDATE SET value=excluded.value", [SCHEMA_VERSION]),
+          ]);
+          return;
+        } catch (error) {
+          // Blocage ponctuel avec une autre requête pendant la mise à jour : on réessaie.
+          if (attempt >= 4) throw error;
+          await new Promise((r) => setTimeout(r, 200 * attempt + Math.random() * 300));
+        }
       }
     })().catch((error) => { schemaPromise = null; throw error; });
   }

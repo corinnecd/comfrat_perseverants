@@ -2,7 +2,6 @@ import {db, isUniqueViolation} from '../../../../db/raw';
 import {parseCookie, personCookie} from '../../../checkin-session';
 import {PERSON_STATUSES} from '../../../data';
 import {parsePersonDetails} from '../../../person-details';
-import {ensurePersonDetails} from '../../../person-details-store';
 
 export const dynamic = 'force-dynamic';
 const json = (data: unknown, status = 200, headers: Record<string, string> = {}) => Response.json(data, {status, headers: {'Cache-Control': 'no-store', ...headers}});
@@ -31,7 +30,6 @@ export async function POST(req: Request) {
     const d = db();
     const p = await d.prepare('SELECT id,token FROM people WHERE token=? AND to_complete IS NOT NULL').bind(b.token).first<{id: string; token: string}>();
     if (!p) return json({error: 'Cette fiche est déjà complète ou introuvable.'}, 404);
-    await ensurePersonDetails();
     const now = new Date().toISOString();
     try {
       await d.batch([
