@@ -31,7 +31,7 @@ Application mobile-first de gestion des présences et d’accueil de la Com’Fr
 | `COMFRAT_OWNER_SECRET` | Phrase secrète du propriétaire (16 caractères minimum), saisie sur `/connexion-proprietaire` pour créer ou modifier les codes d’accès. |
 | `SUIVI_GMAIL_USER` | Rappels du suivi : adresse Gmail dédiée à l’envoi. |
 | `SUIVI_GMAIL_APP_PASSWORD` | « Mot de passe d’application » de cette adresse (validation en deux étapes requise). |
-| `SUIVI_ALERT_EMAIL` | Seule adresse alertée après 7 jours de retard. |
+| `SUIVI_ALERT_EMAIL` | Seule adresse alertée après 7 jours de retard ; elle reçoit aussi le rappel des anniversaires, la veille au matin. |
 | `CRON_SECRET` | Clé aléatoire (16 caractères minimum) jointe par Vercel à la tâche quotidienne `/api/suivi/rappels`. |
 | `COMFRAT_TEST_CHECKIN_OPEN` | Essais uniquement : `1` ouvre le QR du dimanche à tout moment. À ne pas régler en production. |
 

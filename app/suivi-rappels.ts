@@ -1,9 +1,11 @@
 import {loadGroups} from './groupe';
 import {missingText, type GroupMember} from './groupe-text';
 import {lastCompletedSunday} from './meeting-calendar';
+import {birthdayOn} from './birthday-utils';
 import {db} from '../db/raw';
 import {appEnv} from './env';
 import {dateLabel, parisDay} from './dates';
+import {byFirstName} from './name-order';
 import {loadFiles} from './suivi-store';
 import {ALERT_AFTER, REMIND_BEFORE, REMIND_EVERY, addDays, diffDays, inviteTo, type StepInfo, type SuiviFile} from './suivi';
 
@@ -112,6 +114,26 @@ export function planAbsences(groups: GroupMember[], sent: Mark[], contacts: Map<
   return mails;
 }
 
+export type BirthdayPerson = {id: string; first: string; last: string; status: string; birthday_day: number; birthday_month: number};
+
+/**
+ * Anniversaires : un e-mail à la responsable le matin de la veille, une seule fois par personne.
+ * Si l'envoi de la veille a échoué, la personne est annoncée le jour même : aucun anniversaire n'est oublié.
+ */
+export function planBirthdays(people: BirthdayPerson[], sent: Mark[], alertTo: string, today: string, pilierOf: Map<string, string | null> = new Map()) {
+  if (!alertTo) return [];
+  const on = (day: string) => people.filter((p) => birthdayOn(p.birthday_day, p.birthday_month, day) && !sent.some((m) => m.person === p.id && m.kind === 'anniversaire' && m.day === day)).sort(byFirstName);
+  const tomorrow = addDays(today, 1), days = [{day: today, word: 'Aujourd’hui', list: on(today)}, {day: tomorrow, word: 'Demain', list: on(tomorrow)}].filter((x) => x.list.length);
+  if (!days.length) return [];
+  const all = days.flatMap((x) => x.list), names = all.map((p) => p.first).join(', ');
+  const word = days.length > 1 ? 'aujourd’hui et demain' : days[0].word.toLowerCase();
+  const about = (p: BirthdayPerson) => (p.status === 'Enfant' ? 'Enfant' : pilierOf.get(p.id) ? `suivi·e par ${pilierOf.get(p.id)}` : p.status);
+  return [{
+    mail: compose(alertTo, `Anniversaire ${word} : ${names}`, `Bonjour Corinne, ${plural(all.length, 'anniversaire à souhaiter', 'anniversaires à souhaiter')} ${word}.`, days.map((x) => ({title: `${x.word}, ${dateLabel(x.day, {weekday: 'long', day: 'numeric', month: 'long'})}`, rows: x.list.map((p): [string, string] => [`${p.first} ${p.last}`.trim(), about(p)])})), 'Ouvrir l’application', SITE + '/gestion', 'Dans « Anniversaires », une image est prête à partager sur WhatsApp.'),
+    marks: days.flatMap((x) => x.list.map((p) => ({person: p.id, step: 'ANN', kind: 'anniversaire', day: x.day}))),
+  }];
+}
+
 export async function sendReminders() {
   if (!remindersConfigured()) return {configured: false, sent: 0, failed: 0};
   const d = db(), now = new Date();
@@ -121,12 +143,15 @@ export async function sendReminders() {
   if (!lock.meta.changes) return {configured: true, sent: 0, failed: 0, busy: true};
   const {files, today, sunday} = await loadFiles();
   const groups = await loadGroups(files, undefined, now);
-  const [marks, piliers] = await Promise.all([
+  const [marks, piliers, birthdays] = await Promise.all([
     d.prepare('SELECT person,step,kind,day FROM suivi_reminders').all<Mark>(),
     d.prepare("SELECT name,email FROM suivi_piliers WHERE code_hash IS NOT NULL AND email<>''").all<{name: string; email: string}>(),
+    d.prepare('SELECT p.id,p.first,p.last,p.status,pd.birthday_day,pd.birthday_month FROM people p JOIN person_details pd ON pd.person=p.id WHERE pd.birthday_day IS NOT NULL AND pd.birthday_month IS NOT NULL').all<BirthdayPerson>(),
   ]);
   const plan = planReminders(files, marks.results, new Map(piliers.results.map((p) => [p.name, p.email])), appEnv().SUIVI_ALERT_EMAIL?.trim() || '', today, sunday.open ? sunday.day : null, sunday.comfrat, groups);
   plan.push(...planAbsences(groups, marks.results, new Map(piliers.results.map((p) => [p.name, p.email])), appEnv().SUIVI_ALERT_EMAIL?.trim() || '', today, lastCompletedSunday(now) >= ABSENCES_FROM));
+  // Les anniversaires partent en premier.
+  plan.unshift(...planBirthdays(birthdays.results, marks.results, appEnv().SUIVI_ALERT_EMAIL?.trim() || '', today, new Map(groups.map((g) => [g.id, g.pilier]))));
   if (!plan.length) return {configured: true, sent: 0, failed: 0};
   const send = await smtp();
   let sent = 0, failed = 0;

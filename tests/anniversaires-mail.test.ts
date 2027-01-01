@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {planBirthdays, type BirthdayPerson} from '../app/suivi-rappels';
+const p = (id: string, first: string, d: number, m: number, status = 'Membre'): BirthdayPerson => ({id, first, last: 'Fictif', status, birthday_day: d, birthday_month: m});
+const all = [p('a', 'Zoé', 3, 1), p('b', 'Awa', 3, 1, 'Enfant'), p('c', 'Bob', 2, 1), p('d', 'Léa', 4, 1), p('e', 'Max', 29, 2), p('f', 'Ève', 1, 1)];
+const to = 'r@x.fr', run = (today: string, sent: Parameters<typeof planBirthdays>[1] = []) => planBirthdays(all, sent, to, today);
+let m = run('2027-01-03', [{person: 'a', step: 'ANN', kind: 'anniversaire', day: '2027-01-03'}, {person: 'b', step: 'ANN', kind: 'anniversaire', day: '2027-01-03'}]);
+assert.equal(m.length, 1); assert.equal(m[0].mail.to, to); assert.equal(m[0].mail.subject, 'Anniversaire demain : Léa'); assert.deepEqual(m[0].marks, [{person: 'd', step: 'ANN', kind: 'anniversaire', day: '2027-01-04'}]);
+m = run('2027-01-02'); assert.equal(m[0].mail.subject, 'Anniversaire aujourd’hui et demain : Bob, Awa, Zoé', 'rattrapage du jour, puis la veille, par prénom');
+assert.equal(run('2027-01-02', m[0].marks).length, 0, 'jamais deux fois'); assert.equal(run('2026-12-31')[0].mail.subject, 'Anniversaire demain : Ève', 'changement d’année');
+assert.equal(run('2028-01-02', m[0].marks).length, 1, 'de nouveau l’année suivante');
+assert.equal(run('2027-02-27')[0].mail.subject, 'Anniversaire demain : Max', '29 février fêté le 28'); assert.equal(run('2028-02-27').length, 0); assert.equal(run('2028-02-28').length, 1);
+assert.equal(run('2027-06-10').length, 0); assert.equal(planBirthdays(all, [], '', '2027-01-02').length, 0);
+console.log('anniversaires e-mail OK');
