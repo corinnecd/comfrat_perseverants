@@ -8,14 +8,14 @@ const shift = (day: string, n: number) => { const d = new Date(day + 'T12:00:00Z
 /** Dernier dimanche du calendrier (jour compris), avec ou sans Com'Frat. */
 export const lastSunday = (today = parisDay()) => shift(today, -new Date(today + 'T12:00:00Z').getUTCDay());
 /** Heure d'ouverture du scan du culte, le dimanche matin (heure de Paris). */
-export const CULTE_OPEN_HOUR = 8;
-/** Scan du culte : du dimanche 8 h au lundi minuit, chaque dimanche. `soon` : c'est dimanche, mais il n'est pas encore 8 h. */
+export const CULTE_OPEN_HOUR = 6;
+/** Scan du culte : du dimanche 6 h au lundi minuit, chaque dimanche. `soon` : c'est dimanche, mais il n'est pas encore 6 h. */
 export function culteWindow(now = new Date()) {
   const day = lastSunday(parisDay(now)), at = now.toISOString(), opensAt = utcAtParis(day, CULTE_OPEN_HOUR), asked = day >= CULTE_SINCE;
   return {day, opensAt, open: asked && at >= opensAt && at < utcAtParis(shift(day, 2), 0), soon: asked && at < opensAt};
 }
-/** Dimanche du QR affiché : celui en cours tant que le scan est ouvert, sinon le prochain (pour le préparer à l'avance). */
-export const culteQrDay = (now = new Date()) => { const w = culteWindow(now); return w.open || w.soon ? w.day : shift(w.day, 7); };
+/** Lien et QR du culte à mettre dans le groupe WhatsApp : toujours les mêmes, chaque dimanche. */
+export const CULTE_LINK = 'https://comfratperseverants.vercel.app/culte';
 /** Dernier dimanche terminé (validation fermée) : le seul qui peut compter comme une absence. */
 export const closedSunday = (now = new Date()) => { const w = lastSunday(parisDay(now)); return now.toISOString() >= utcAtParis(shift(w, 2), 0) ? w : shift(w, -7); };
 export const sundaysBetween = (from: string, to: string) => { const out: string[] = []; for (let d = from; d <= to; d = shift(d, 7)) out.push(d); return out; };

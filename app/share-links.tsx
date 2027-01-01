@@ -3,7 +3,7 @@ import {useState} from 'react';
 import {Check, Copy, MessageSquare, Share2} from 'lucide-react';
 
 const SITE = 'comfratperseverants.vercel.app/';
-const LINKS = [["rejoindre", "Présence et inscription", "Com’Frat Les Persévérants : enregistrez votre présence ici"], ["mes-informations", "Mes informations", "Com’Frat Les Persévérants : pensez à compléter vos informations (anniversaire, suivi par…)"], ["en-ligne", "En ligne", "Les Persévérants en ligne : validez votre présence ici"], ["suivi", "Suivi (piliers)", "Piliers : remplissez le suivi de vos NA et NC ici"]] as const;
+const LINKS = [["rejoindre", "Présence et inscription", "Com’Frat Les Persévérants : enregistrez votre présence ici"], ["culte", "Présence au culte (dimanche)", "Les Persévérants : tu es au culte ce dimanche ? Enregistre ta présence ici, dès 6 h"], ["mes-informations", "Mes informations", "Com’Frat Les Persévérants : pensez à compléter vos informations (anniversaire, suivi par…)"], ["en-ligne", "En ligne", "Les Persévérants en ligne : validez votre présence ici"], ["suivi", "Suivi (piliers)", "Piliers : remplissez le suivi de vos NA et NC ici"]] as const;
 /** Les liens à envoyer, regroupés derrière un seul bouton. */
 export default function ShareLinks({onError}: {onError: (message: string) => void}) {
   const [copied, setCopied] = useState('');
