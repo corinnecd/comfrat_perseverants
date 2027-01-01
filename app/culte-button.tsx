@@ -1,6 +1,6 @@
 'use client';
 import {useCallback, useEffect, useState} from 'react';
-import {ArrowRight, Camera, Check, Church, ScanLine, UserPlus} from 'lucide-react';
+import {ArrowRight, Camera, Check, Church, UserPlus} from 'lucide-react';
 import AlreadyRegistered from './already-registered';
 import Scanner from './scanner';
 import SelfEdit from './self-edit';
@@ -9,7 +9,7 @@ import {dateLabel, parisDay} from './dates';
 type Info = {day: string; open: boolean; soon: boolean; opensAt: string; comfrat: boolean; first: string | null; done: boolean; atComfrat: boolean};
 
 /**
- * « Je scanne ma présence au culte » : chaque dimanche de 6 h au lundi minuit, en un appui.
+ * « Je valide ma présence au culte du … » : chaque dimanche de 6 h au lundi minuit, en un appui.
  * Même bouton à l'accueil et sur /culte (`page`), la page du lien et du QR envoyés dans le groupe WhatsApp.
  * L'appareil photo n'est proposé qu'en dernier recours. Cette présence ne donne pas de point.
  */
@@ -36,6 +36,7 @@ export default function CulteButton({page = false}: {page?: boolean}) {
 
   if (!info) return page ? <p role="status">{failed ? 'Service indisponible. Réessaie dans un instant.' : 'Un instant…'}</p> : null;
   const today = info.day === parisDay(), when = dateLabel(info.day, {weekday: 'long', day: 'numeric', month: 'long'});
+  const short = dateLabel(info.day, {day: 'numeric', month: 'long'}), label = `JE VALIDE MA PRÉSENCE AU CULTE DU ${short.toUpperCase()}`;
   if (info.soon) return <section className="culte-card"><p><Church size={20}/><span><strong>Culte du {when}</strong><small>Le scan des présences ouvre ce matin à 6 h.</small></span></p></section>;
   if (!info.open) return page ? <section className="culte-card"><p><Church size={20}/><span><strong>Le scan du culte est fermé</strong><small>Il ouvre chaque dimanche à 6 h, jusqu’au lundi minuit.</small></span></p></section> : null;
 
@@ -56,9 +57,9 @@ export default function CulteButton({page = false}: {page?: boolean}) {
     <section className="culte-card">
       <p><Church size={20}/><span><strong>Culte du {when}</strong><small>{!today ? 'Tu étais au culte ? Tu peux encore l’enregistrer jusqu’à lundi minuit.' : page ? (info.first ? `Bonjour ${info.first}, appuie sur le bouton pour enregistrer ta présence.` : 'Dis-nous qui tu es pour enregistrer ta présence.') : 'Appuie sur le bouton pour enregistrer ta présence.'}</small></span></p>
       {helped && <p className="culte-helped" role="status">La présence de {helped} au culte est enregistrée.</p>}
-      {info.first ? <button type="button" className="primary culte-main" disabled={busy} onClick={() => void save()}><ScanLine size={22}/> {busy ? 'Enregistrement…' : 'JE SCANNE MA PRÉSENCE AU CULTE'}</button>
-        : page ? <><AlreadyRegistered openLabel="Déjà inscrit·e : je valide ma présence" onFound={(_first, token) => save({token})}/><a className="text-link" href="/accueil?new=1&culte=1"><UserPlus size={16}/> C’est ma première inscription <ArrowRight size={16}/></a></>
-        : <a className="primary culte-main" href="/culte"><ScanLine size={22}/> JE SCANNE MA PRÉSENCE AU CULTE</a>}
+      {info.first ? <button type="button" className="primary culte-main" disabled={busy} onClick={() => void save()}><Check size={22}/> {busy ? 'Enregistrement…' : label}</button>
+        : page ? <><AlreadyRegistered openLabel={`Déjà inscrit·e : je valide ma présence au culte du ${short}`} onFound={(_first, token) => save({token})}/><a className="text-link" href="/accueil?new=1&culte=1"><UserPlus size={16}/> C’est ma première inscription <ArrowRight size={16}/></a></>
+        : <a className="primary culte-main" href="/culte"><Check size={22}/> {label}</a>}
       {scan && <Scanner purpose="culte" auto onCulte={scanned} onToken={(token) => void save({token, help: true})}/>}
       <button type="button" className="text-link culte-camera" disabled={busy} onClick={() => { setError(''); setHelped(''); setScan(!scan); }}><Camera size={15}/> {scan ? 'Fermer l’appareil photo' : 'En dernier recours : utiliser l’appareil photo'}</button>
       {error && <p className="form-error" role="alert">{error}</p>}
