@@ -141,5 +141,5 @@
 .culte-missing{border-top:1px solid #efe5d7;padding:12px 0}.culte-missing ul{margin:6px 0 0;padding:0;list-style:none}.culte-missing li{padding:5px 0}.culte-missing small{display:block;font-size:13px;color:#596879}
 .culte-qr-link{width:fit-content;min-height:46px;margin:0 0 16px}
 @media(max-width:600px){.culte-qr-link{width:100%;justify-content:center}}
-.culte-card>.primary.culte-main{min-height:64px;font-size:17px;font-weight:800;background:#f28c28;border-color:#c96a0c;color:#001b35}.culte-card>.primary.culte-main:hover{background:#f79d45}.culte-card .culte-camera{font-size:13px;font-weight:500}
+.culte-card>.primary.culte-main{min-height:64px;font-size:17px;font-weight:800;background:linear-gradient(135deg,#f3dba0 0%,#e9bd72 50%,#dd9d5a 100%);border-color:#c08a45;color:#001b35}.culte-card>.primary.culte-main:hover{background:linear-gradient(135deg,#f6e2b0 0%,#edc680 50%,#e2a868 100%)}.culte-card .culte-camera{font-size:13px;font-weight:500}
 .culte-poster{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:18px 0 0}

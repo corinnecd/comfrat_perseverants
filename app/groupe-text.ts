@@ -14,6 +14,8 @@ export function culteWindow(now = new Date()) {
   const day = lastSunday(parisDay(now)), at = now.toISOString(), opensAt = utcAtParis(day, CULTE_OPEN_HOUR), asked = day >= CULTE_SINCE;
   return {day, opensAt, open: asked && at >= opensAt && at < utcAtParis(shift(day, 2), 0), soon: asked && at < opensAt};
 }
+/** Dimanche affiché avec le QR : celui en cours jusqu'au lundi minuit, puis le prochain. */
+export const culteQrDay = (now = new Date()) => { const w = culteWindow(now); return w.open || w.soon ? w.day : shift(w.day, 7); };
 /** Lien et QR du culte à mettre dans le groupe WhatsApp : toujours les mêmes, chaque dimanche. */
 export const CULTE_LINK = 'https://comfratperseverants.vercel.app/culte';
 /** Dernier dimanche terminé (validation fermée) : le seul qui peut compter comme une absence. */
