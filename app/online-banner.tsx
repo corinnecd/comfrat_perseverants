@@ -11,24 +11,24 @@ const hour = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', {timeZon
  * Sur la page d'accueil : « Ce soir en ligne » toute la journée d'une rencontre régulière,
  * « En ce moment en ligne » dès que la validation est ouverte, puis un rappel discret pour les retardataires le lendemain. Se met à jour sans recharger la page.
  */
-export default function OnlineBanner() {
+export default function OnlineBanner({onReady}: {onReady?: () => void}) {
   const [open, setOpen] = useState<Open[]>([]);
   const [tonight, setTonight] = useState<Next | null>(null);
   useEffect(() => {
     let live = true;
     const load = () => {
-      if (document.visibilityState === 'hidden') return;
       fetch('/api/en-ligne', {cache: 'no-store'}).then((r) => (r.ok ? r.json() : null)).then((b: {events?: Open[]; next?: Next[]} | null) => {
         if (!live || !b) return;
         setOpen(b.events || []);
         setTonight((b.next || []).find((n) => parisDay(new Date(n.starts)) === parisDay()) || null);
-      }).catch(() => {});
+      }).catch(() => {}).finally(() => { if (live) onReady?.(); });
     };
+    const refresh = () => { if (document.visibilityState !== 'hidden') load(); };
     load();
-    const timer = setInterval(load, 60000);
-    document.addEventListener('visibilitychange', load);
-    return () => { live = false; clearInterval(timer); document.removeEventListener('visibilitychange', load); };
-  }, []);
+    const timer = setInterval(refresh, 60000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { live = false; clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
+  }, [onReady]);
   const now = open.filter((e) => !e.over), late = open.filter((e) => e.over)[0];
   if (!now.length && late) return (
     <a className="online-banner online-banner-late" href="/en-ligne">

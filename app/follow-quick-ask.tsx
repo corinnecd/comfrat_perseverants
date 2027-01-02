@@ -9,7 +9,7 @@ import {OTHER_PREFIX} from './person-details';
  * « Qui te suit ? » : posée à la prochaine connexion à toute personne dont la fiche n'a pas encore de « Suivi par »
  * (accueil quand le téléphone est reconnu, après une présence, rencontre en ligne). Une seule réponse suffit.
  */
-export default function FollowQuickAsk({token, refreshKey = ''}: {token?: string; refreshKey?: string}) {
+export default function FollowQuickAsk({token, refreshKey = '', onReady}: {token?: string; refreshKey?: string; onReady?: () => void}) {
   const [first, setFirst] = useState('');
   const [value, setValue] = useState('');
   const [done, setDone] = useState(false);
@@ -21,9 +21,9 @@ export default function FollowQuickAsk({token, refreshKey = ''}: {token?: string
     fetch('/api/me' + (token ? '?token=' + encodeURIComponent(token) : ''), {cache: 'no-store'})
       .then((r) => (r.ok ? r.json() : null))
       .then((b) => { if (live) setFirst(b?.person?.askFollow ? b.person.first : ''); })
-      .catch(() => {});
+      .catch(() => {}).finally(() => { if (live) onReady?.(); });
     return () => { live = false; };
-  }, [token, refreshKey]);
+  }, [token, refreshKey, onReady]);
 
   async function save(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setError('');

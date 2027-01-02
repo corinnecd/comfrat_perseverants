@@ -16,7 +16,7 @@ Application mobile-first de gestion des présences et d’accueil de la Com’Fr
 
 ## Hébergement
 
-- **Site** : Vercel (construction Vinext + Nitro, réglée dans `vercel.json`).
+- **Site** : Vercel (construction Vinext + Nitro, réglée dans `vercel.json`), à Francfort comme la base (`regions`).
 - **Base de données** : Neon (PostgreSQL), via la variable `DATABASE_URL`.
   Toutes les tables sont créées automatiquement au premier accès (`db/schema.ts`, sans toucher aux données existantes).
   Diagnostic de configuration : `/api/sante`.

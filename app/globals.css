@@ -434,4 +434,6 @@ body{background:var(--brand-cream)}.topbar{background:#fffcf7;border-bottom-colo
 .self-edit-button{width:100%;min-height:50px;justify-content:center;font-size:15px}
 .self-edit-missing{margin:0 0 10px;padding:12px 14px;border:1px solid #e0bb6a;border-radius:12px;background:#fbf0d6;color:#09243c;font-size:15px;line-height:1.5;text-align:left}.welcome-card .self-edit-missing{color:#09243c}.self-edit-missing strong{display:block}
 
-.welcome-checking .welcome-hero h1,.welcome-checking .welcome-hero~*{visibility:hidden}
+/* Accueil : rien n'apparaît avant que tout soit prêt, sauf le logo d'attente. Sans JavaScript, la page s'affiche après 8 s. */
+.welcome-checking>*{visibility:hidden;animation:welcome-show 0s 8s forwards}.welcome-checking::before{content:"";position:fixed;inset:0;margin:auto;width:120px;height:120px;background:url(/logo-perseverants.webp) center/contain no-repeat;mix-blend-mode:multiply;animation:welcome-wait 1.6s ease-in-out infinite alternate,welcome-gone 0s 8s forwards}
+@keyframes welcome-show{to{visibility:visible}}@keyframes welcome-gone{to{visibility:hidden}}@keyframes welcome-wait{from{opacity:.45}to{opacity:.9}}@media(prefers-reduced-motion:reduce){.welcome-checking::before{animation:welcome-gone 0s 8s forwards}}

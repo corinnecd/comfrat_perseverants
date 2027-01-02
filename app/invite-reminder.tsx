@@ -7,13 +7,13 @@ import {dateLabel} from './dates';
  * Accueil de la Com'Frat : rappelle au pilier d'inviter ses NA et NC, du vendredi au dimanche, chaque semaine, tant qu'il n'a pas répondu.
  * Ne s'affiche que sur un appareil où il est connecté à ses suivis. Aucun nom n'apparaît ici : l'écran peut être vu par d'autres.
  */
-export default function InviteReminder() {
+export default function InviteReminder({onReady}: {onReady?: () => void}) {
   const [ask, setAsk] = useState<{pilier: string; day: string; comfrat: boolean; missing: number} | null>(null);
   useEffect(() => {
     let live = true;
-    fetch('/api/suivi?invitations=1', {cache: 'no-store'}).then((r) => (r.ok ? r.json() : null)).then((b) => { if (live && b?.missing) setAsk(b); }).catch(() => {});
+    fetch('/api/suivi?invitations=1', {cache: 'no-store'}).then((r) => (r.ok ? r.json() : null)).then((b) => { if (live && b?.missing) setAsk(b); }).catch(() => {}).finally(() => { if (live) onReady?.(); });
     return () => { live = false; };
-  }, []);
+  }, [onReady]);
   if (!ask) return null;
   return (
     <aside className="invite-banner">

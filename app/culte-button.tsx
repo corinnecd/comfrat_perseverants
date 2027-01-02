@@ -13,15 +13,16 @@ type Info = {day: string; open: boolean; soon: boolean; opensAt: string; comfrat
  * Même bouton à l'accueil et sur /culte (`page`), la page du lien et du QR envoyés dans le groupe WhatsApp.
  * L'appareil photo n'est proposé qu'en dernier recours. Cette présence ne donne pas de point.
  */
-export default function CulteButton({page = false}: {page?: boolean}) {
+export default function CulteButton({page = false, onReady}: {page?: boolean; onReady?: () => void}) {
   const [info, setInfo] = useState<Info | null>(null), [failed, setFailed] = useState(false);
   const [scan, setScan] = useState(false);
   const [name, setName] = useState(''), [used, setUsed] = useState(''), [helped, setHelped] = useState('');
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
-  const load = useCallback(() => {
-    if (document.visibilityState === 'hidden') return;
-    fetch('/api/culte', {cache: 'no-store'}).then((r) => (r.ok ? r.json() : Promise.reject())).then((b: Info) => { setInfo(b); setFailed(false); }).catch(() => setFailed(true));
-  }, []);
+  const load = useCallback((e?: Event) => {
+    // Premier chargement toujours fait ; ensuite, seulement quand l'écran est visible.
+    if (e && document.visibilityState === 'hidden') return;
+    fetch('/api/culte', {cache: 'no-store'}).then((r) => (r.ok ? r.json() : Promise.reject())).then((b: Info) => { setInfo(b); setFailed(false); }).catch(() => setFailed(true)).finally(() => onReady?.());
+  }, [onReady]);
   useEffect(() => {
     load();
     document.addEventListener('visibilitychange', load);
@@ -30,7 +31,7 @@ export default function CulteButton({page = false}: {page?: boolean}) {
   // Application ouverte avant 6 h : le bouton apparaît tout seul à l'ouverture.
   useEffect(() => {
     if (!info?.soon) return;
-    const t = setTimeout(load, Math.max(5000, Date.parse(info.opensAt) - Date.now() + 1000));
+    const t = setTimeout(() => load(), Math.max(5000, Date.parse(info.opensAt) - Date.now() + 1000));
     return () => clearTimeout(t);
   }, [info, load]);
 
